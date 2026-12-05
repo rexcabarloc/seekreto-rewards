@@ -1,6 +1,9 @@
 :root{--bg:#fff;--fg:#070503;--mut:#333;--card:#fff;--ac:#5230b7;--on:#fff;--ln:#e5ddd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{min-height:100vh;margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Space Grotesk", sans-serif;}
+.loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#fff;opacity:1;visibility:visible;transition:opacity .2s ease,visibility .2s ease}
+.loader.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+.loader img{display:block;width:min(100%,250px);height:auto;max-height:100vh;object-fit:contain}
 main{max-width:420px;margin:0 auto;padding:20px 16px 40px}
 h1{font-size:22px;margin:0 0 4px}p{color:var(--mut);margin:0 0 16px}
 .brand img{display:block;width:min(100%,360px);height:auto;margin-inline:auto}

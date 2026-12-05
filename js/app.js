@@ -85,7 +85,7 @@ async function card() {
   <div class="card"><div id="qr"></div><p class="small center">Show this code at the counter</p></div>
   <button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button>`;
   qr(document.getElementById("qr"), id);
-  showNote();
+  await showNote();
   document.getElementById("rf").onclick = card;
   document.getElementById("lo").onclick = () => { try { localStorage.removeItem("sk_card") } catch (e) {} location.hash = "login" };
 }
@@ -111,7 +111,7 @@ async function staff() {
   <textarea id="an" rows="3" maxlength="300"></textarea>
   <button id="ansave">Publish</button><button class="alt" id="anclr">Clear</button><div class="msg" id="anm"></div></div>
   <button class="alt" id="out">Sign out</button>`;
-  sb.from("announcement").select("text").eq("id", 1).maybeSingle().then(({ data }) => {
+  const announcementLoad = sb.from("announcement").select("text").eq("id", 1).maybeSingle().then(({ data }) => {
     const field = document.getElementById("an");
     if (data && field) field.value = data.text;
   });
@@ -124,10 +124,10 @@ async function staff() {
     document.getElementById("an").value = "";
     publishAnnouncement("");
   };
-  loadLog();
   document.getElementById("cam").onclick = scan;
   document.getElementById("find").onclick = () => lookup("phone", phone10(document.getElementById("ph").value));
   document.getElementById("out").onclick = async () => { await sb.auth.signOut(); staff() };
+  await Promise.all([announcementLoad, loadLog()]);
 }
 
 async function scan() {
@@ -196,11 +196,23 @@ async function lookup(col, val) {
   draw();
 }
 
-function route() {
+let routeVersion = 0;
+
+async function route() {
+  const version = ++routeVersion;
+  const startedAt = performance.now();
+  const loader = document.getElementById("loader");
   stop();
-  if (SUPABASE_URL.startsWith("PASTE")) { app.innerHTML = `<h1>Setup needed</h1><p>Paste your Supabase URL and anon key at the top of this file.</p>`; return }
-  const v = location.hash.slice(1) || "home";
-  ({ home, join, login, card, staff }[v] || home)();
+  loader.classList.remove("is-hidden");
+  try {
+    if (SUPABASE_URL.startsWith("PASTE")) { app.innerHTML = `<h1>Setup needed</h1><p>Paste your Supabase URL and anon key at the top of this file.</p>`; return }
+    const v = location.hash.slice(1) || "home";
+    await ({ home, join, login, card, staff }[v] || home)();
+  } finally {
+    const remaining = Math.max(0, 1000 - (performance.now() - startedAt));
+    if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
+    if (version === routeVersion) loader.classList.add("is-hidden");
+  }
 }
 window.addEventListener("hashchange", route);
 route();
