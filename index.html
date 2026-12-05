@@ -39,36 +39,59 @@ const base = () => location.href.split("#")[0];
 const phone10 = s => String(s || "").replace(/\D/g, "").slice(-10);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const getMine = () => { try { return localStorage.getItem("sk_mine") } catch (e) { return null } };
-const setMine = v => { try { localStorage.setItem("sk_mine", v) } catch (e) {} };
+const getMine = () => { try { return localStorage.getItem("sk_card") } catch (e) { return null } };
+const setMine = v => { try { localStorage.setItem("sk_card", v) } catch (e) {} };
 function qr(el, text) { el.innerHTML = ""; new QRCode(el, { text, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
 
 function home() {
   app.innerHTML = `<h1>Seekreto rewards</h1><p>Collect ${GOAL} stamps, get a free drink.</p>
   <div class="card"><b>Customers</b><p class="small">Scan this to join.</p><div id="qr"></div>
-  <a class="btn alt" href="#join">Join on this phone</a></div>
+  <a class="btn alt" href="#join">Join on this phone</a><a class="btn alt" href="#login">Member log in</a></div>
   <div class="card"><b>Staff</b><a class="btn" href="#staff">Open scanner</a></div>`;
   qr(document.getElementById("qr"), base() + "#join");
 }
 
+function pinField(id, auto) {
+  return `<label>${id === "pin" ? "4-digit PIN" : ""}</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="${auto}">`;
+}
+
 function join() {
-  app.innerHTML = `<h1>Join rewards</h1><p>Name and mobile number. That is all.</p>
+  app.innerHTML = `<h1>Join rewards</h1><p>Name, mobile number and a 4-digit PIN.</p>
   <div class="card"><label>Name</label><input id="n" autocomplete="name">
   <label>Mobile number</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
-  <button id="go">Register</button><div class="msg" id="m"></div></div>`;
+  ${pinField("pin", "new-password")}
+  <button id="go">Register</button><div class="msg" id="m"></div></div>
+  <a class="btn alt" href="#login">Already a member? Log in</a>`;
   document.getElementById("go").onclick = async () => {
-    const name = document.getElementById("n").value.trim(), ph = phone10(document.getElementById("p").value), m = document.getElementById("m");
+    const name = document.getElementById("n").value.trim(), ph = phone10(document.getElementById("p").value), pin = document.getElementById("pin").value, m = document.getElementById("m");
     if (!name || ph.length < 10) { m.textContent = "Enter your name and a valid mobile number."; return }
+    if (!/^\d{4}$/.test(pin)) { m.textContent = "The PIN must be 4 digits."; return }
     m.textContent = "Registering...";
-    const { data, error } = await sb.rpc("register_member", { p_name: name, p_phone: ph });
-    if (error) { m.textContent = /already_registered/.test(error.message) ? "This number is already registered. Ask staff for help." : "Something went wrong. Try again."; return }
+    const { data, error } = await sb.rpc("register_member", { p_name: name, p_phone: ph, p_pin: pin });
+    if (error) { m.textContent = /already_registered/.test(error.message) ? "This number is already registered. Use Log in below." : "Something went wrong. Try again."; return }
+    setMine(data); location.hash = "card";
+  };
+}
+
+function login() {
+  app.innerHTML = `<h1>Member log in</h1><p>Use the mobile number and PIN you registered with.</p>
+  <div class="card"><label>Mobile number</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
+  ${pinField("pin", "current-password")}
+  <button id="go">Log in</button><div class="msg" id="m"></div></div>
+  <a class="btn alt" href="#join">New here? Register</a>`;
+  document.getElementById("go").onclick = async () => {
+    const ph = phone10(document.getElementById("p").value), pin = document.getElementById("pin").value, m = document.getElementById("m");
+    if (ph.length < 10 || !/^\d{4}$/.test(pin)) { m.textContent = "Enter your mobile number and 4-digit PIN."; return }
+    m.textContent = "Logging in...";
+    const { data, error } = await sb.rpc("login_member", { p_phone: ph, p_pin: pin });
+    if (error || !data) { m.textContent = "Wrong number or PIN. After 5 wrong tries you must wait 15 minutes."; return }
     setMine(data); location.hash = "card";
   };
 }
 
 async function card() {
-  const id = getMine(); if (!id) { location.hash = "join"; return }
+  const id = getMine(); if (!id || !UUID.test(id)) { location.hash = "login"; return }
   const { data, error } = await sb.rpc("get_card", { p_id: id });
   const m = data && data[0];
   if (error || !m) { app.innerHTML = `<h1>Card not found</h1><p>Register again or ask staff.</p><a class="btn" href="#join">Register</a>`; return }
@@ -76,9 +99,10 @@ async function card() {
   app.innerHTML = `<h1>Hi, ${esc(m.name)}</h1><p>${m.stamps >= GOAL ? "Free drink ready. Show this code." : `${GOAL - m.stamps} more for a free drink.`}</p>
   <div class="card"><div class="dots">${dots}</div></div>
   <div class="card"><div id="qr"></div><p class="small" style="text-align:center;margin:10px 0 0">Show this code at the counter</p></div>
-  <button class="alt" id="rf">Refresh stamps</button>`;
+  <button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button>`;
   qr(document.getElementById("qr"), id);
   document.getElementById("rf").onclick = card;
+  document.getElementById("lo").onclick = () => { try { localStorage.removeItem("sk_card") } catch (e) {} location.hash = "login" };
 }
 
 async function staff() {
@@ -151,7 +175,7 @@ function route() {
   stop();
   if (SUPABASE_URL.startsWith("PASTE")) { app.innerHTML = `<h1>Setup needed</h1><p>Paste your Supabase URL and anon key at the top of this file.</p>`; return }
   const v = location.hash.slice(1) || "home";
-  ({ home, join, card, staff }[v] || home)();
+  ({ home, join, login, card, staff }[v] || home)();
 }
 window.addEventListener("hashchange", route);
 route();
