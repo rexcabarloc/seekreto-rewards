@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Seekreto rewards</title>
+<style>
+:root{--bg:#faf7f2;--fg:#1f1b16;--mut:#6f665b;--card:#fff;--ac:#8a5a2b;--on:#fff;--ln:#e5ddd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--fg:#f3ece1;--mut:#a89d8e;--card:#241e18;--ac:#d9a066;--on:#17130f;--ln:#3a3128}}
+:root[data-theme="dark"]{--bg:#17130f;--fg:#f3ece1;--mut:#a89d8e;--card:#241e18;--ac:#d9a066;--on:#17130f;--ln:#3a3128}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:420px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:22px;margin:0 0 4px}p{color:var(--mut);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+input{width:100%;padding:12px;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--fg)}
+button,.btn{display:block;width:100%;padding:13px;margin-top:12px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:var(--ac);color:var(--on);text-align:center;text-decoration:none;cursor:pointer}
+button.alt,.btn.alt{background:transparent;color:var(--fg);border:1px solid var(--ln)}
+.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
+.dot{aspect-ratio:1;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-size:14px;color:var(--mut)}
+.dot.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
+#qr{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:fit-content;margin:0 auto}
+video{width:100%;border-radius:12px;background:#000;max-height:260px;object-fit:cover}
+.msg{color:var(--ac);font-weight:600;min-height:22px}
+.small{font-size:13px;color:var(--mut)}
+</style></head><body><main id="app"></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script>
+const GOAL=10, PIN="2468", LS="sk_members";
+const app=document.getElementById("app");
+let db=null, stream=null;
+const base=()=>location.href.split("#")[0];
+const digits=s=>String(s||"").replace(/\D/g,"");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mem=()=>{try{return JSON.parse(localStorage.getItem(LS)||"{}")}catch(e){return{}}};
+const getMine=()=>{try{return localStorage.getItem("sk_mine")}catch(e){return null}};
+const setMine=v=>{try{localStorage.setItem("sk_mine",v)}catch(e){}};
+
+// Storage: shared db when available, localStorage otherwise (single-device demo)
+async function load(id){
+  if(db){try{const s=await db.doc("members/"+id).get();return s.exists?s.data():null}catch(e){}}
+  return mem()[id]||null;
+}
+async function save(id,m){
+  if(db){try{await db.doc("members/"+id).set(m);return}catch(e){}}
+  const all=mem();all[id]=m;try{localStorage.setItem(LS,JSON.stringify(all))}catch(e){}
+}
+function qr(el,text){el.innerHTML="";new QRCode(el,{text,width:180,height:180,correctLevel:QRCode.CorrectLevel.M})}
+function stop(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}}
+
+function home(){
+  app.innerHTML=`<h1>Seekreto rewards</h1><p>Collect ${GOAL} stamps, get a free drink.</p>
+  <div class="card"><b>Customers</b><p class="small">Scan this at the counter to join.</p><div id="qr"></div>
+  <a class="btn alt" href="#join">Join on this phone</a></div>
+  <div class="card"><b>Staff</b><a class="btn" href="#staff">Open scanner</a></div>`;
+  qr(document.getElementById("qr"),base()+"#join");
+}
+
+function join(){
+  app.innerHTML=`<h1>Join rewards</h1><p>Name and mobile number. That is all.</p>
+  <div class="card"><label>Name</label><input id="n" autocomplete="name">
+  <label>Mobile number</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
+  <button id="go">Register</button><div class="msg" id="m"></div></div>`;
+  document.getElementById("go").onclick=async()=>{
+    const name=document.getElementById("n").value.trim(), ph=digits(document.getElementById("p").value), m=document.getElementById("m");
+    if(!name||ph.length<10){m.textContent="Enter your name and a valid mobile number.";return}
+    const id="M"+ph.slice(-10);
+    if(!await load(id))await save(id,{name,phone:ph,stamps:0,redeemed:0,joined:Date.now()});
+    setMine(id);location.hash="card";
+  };
+}
+
+async function card(){
+  const id=getMine();if(!id){location.hash="join";return}
+  const m=await load(id);if(!m){location.hash="join";return}
+  const dots=Array.from({length:GOAL},(_,i)=>`<div class="dot ${i<m.stamps?"on":""}">${i<m.stamps?"&#10003;":i+1}</div>`).join("");
+  app.innerHTML=`<h1>Hi, ${esc(m.name)}</h1><p>${m.stamps>=GOAL?"Free drink ready. Show this code.":`${GOAL-m.stamps} more for a free drink.`}</p>
+  <div class="card"><div class="dots">${dots}</div></div>
+  <div class="card"><div id="qr"></div><p class="small" style="text-align:center;margin:10px 0 0">Show this code at the counter</p></div>
+  <button class="alt" id="rf">Refresh stamps</button>`;
+  qr(document.getElementById("qr"),id);
+  document.getElementById("rf").onclick=card;
+}
+
+function staff(){
+  if(sessionStorage.getItem("sk_ok")!=="1"){
+    app.innerHTML=`<h1>Staff</h1><div class="card"><label>PIN</label><input id="pin" type="password" inputmode="numeric"><button id="ok">Enter</button><div class="msg" id="m"></div></div>`;
+    document.getElementById("ok").onclick=()=>{
+      if(document.getElementById("pin").value===PIN){sessionStorage.setItem("sk_ok","1");staff()}
+      else document.getElementById("m").textContent="Wrong PIN."};
+    return;
+  }
+  app.innerHTML=`<h1>Scan member</h1>
+  <div class="card"><video id="v" playsinline muted></video><canvas id="c" hidden></canvas>
+  <button class="alt" id="cam">Start camera</button><div class="small" id="cs"></div></div>
+  <div class="card"><label>Or type mobile number</label><input id="ph" type="tel" inputmode="tel"><button class="alt" id="find">Find member</button></div>
+  <div id="res"></div>`;
+  document.getElementById("cam").onclick=scan;
+  document.getElementById("find").onclick=()=>lookup("M"+digits(document.getElementById("ph").value).slice(-10));
+}
+
+async function scan(){
+  const v=document.getElementById("v"),c=document.getElementById("c"),cs=document.getElementById("cs");
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}
+  catch(e){cs.textContent="Camera blocked here. Open this link in your phone browser, or type the number.";return}
+  v.srcObject=stream;await v.play();cs.textContent="Point at the member code.";
+  const ctx=c.getContext("2d",{willReadFrequently:true});
+  (function tick(){
+    if(!stream)return;
+    if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;ctx.drawImage(v,0,0);
+      const r=jsQR(ctx.getImageData(0,0,c.width,c.height).data,c.width,c.height);
+      if(r&&/^M\d{10}$/.test(r.data)){stop();lookup(r.data);return}}
+    requestAnimationFrame(tick);
+  })();
+}
+
+async function lookup(id){
+  const res=document.getElementById("res"),m=await load(id);
+  if(!m){res.innerHTML=`<div class="card msg">No member found.</div>`;return}
+  const draw=()=>{
+    const full=m.stamps>=GOAL;
+    res.innerHTML=`<div class="card"><b>${esc(m.name)}</b><div class="small">${esc(m.phone)}</div>
+    <h1 style="margin-top:10px">${m.stamps} / ${GOAL} stamps</h1>
+    <button id="add">Add stamp</button>
+    ${full?`<button class="alt" id="red">Redeem free drink</button>`:""}<div class="msg" id="m2"></div></div>`;
+    document.getElementById("add").onclick=async()=>{m.stamps=Math.min(m.stamps+1,GOAL);await save(id,m);draw();document.getElementById("m2").textContent="Stamp added."};
+    const rd=document.getElementById("red");
+    if(rd)rd.onclick=async()=>{m.stamps-=GOAL;m.redeemed=(m.redeemed||0)+1;await save(id,m);draw();document.getElementById("m2").textContent="Redeemed."};
+  };
+  draw();
+}
+
+function route(){
+  stop();const v=location.hash.slice(1)||"home";
+  ({home,join,card,staff}[v]||home)();
+}
+window.addEventListener("hashchange",route);
+route();
+(async()=>{
+  try{
+    if(!window.claude)return;
+    db=await Promise.race([claude.use("db"),new Promise(r=>setTimeout(()=>r(null),4000))]);
+  }catch(e){db=null}
+})();
+</script></body></html>
