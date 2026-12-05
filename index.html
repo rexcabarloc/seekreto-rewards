@@ -24,7 +24,7 @@ video{width:100%;border-radius:12px;background:#000;max-height:260px;object-fit:
 .small{font-size:13px;color:var(--mut)}
 </style></head><body><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 // ===== PASTE YOUR TWO VALUES HERE (Supabase > Project Settings > API) =====
@@ -104,14 +104,16 @@ async function staff() {
 
 async function scan() {
   const v = document.getElementById("v"), c = document.getElementById("c"), cs = document.getElementById("cs");
-  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }) }
+  if (typeof jsQR === "undefined") { cs.textContent = "Scanner failed to load. Check your connection and reload."; return }
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1280 }, height: { ideal: 720 } } }) }
   catch (e) { cs.textContent = "Camera blocked. Allow camera access in the browser, or type the number."; return }
   v.srcObject = stream; await v.play(); cs.textContent = "Point at the member code.";
   const ctx = c.getContext("2d", { willReadFrequently: true });
   (function tick() {
     if (!stream) return;
     if (v.videoWidth) {
-      c.width = v.videoWidth; c.height = v.videoHeight; ctx.drawImage(v, 0, 0);
+      const s = Math.min(1, 640 / v.videoWidth);
+      c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s); ctx.drawImage(v, 0, 0, c.width, c.height);
       const r = jsQR(ctx.getImageData(0, 0, c.width, c.height).data, c.width, c.height, { inversionAttempts: "dontInvert" });
       if (r) {
         if (UUID.test(r.data)) { stop(); lookup("id", r.data); return }
