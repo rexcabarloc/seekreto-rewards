@@ -87,7 +87,7 @@ async function card() {
   qr(document.getElementById("qr"), id);
   await showNote();
   document.getElementById("rf").onclick = card;
-  document.getElementById("lo").onclick = () => { try { localStorage.removeItem("sk_card") } catch (e) {} location.hash = "login" };
+  document.getElementById("lo").onclick = () => { try { localStorage.removeItem("sk_card") } catch (e) {} location.hash = "home" };
 }
 
 async function staff() {
@@ -126,7 +126,7 @@ async function staff() {
   };
   document.getElementById("cam").onclick = scan;
   document.getElementById("find").onclick = () => lookup("phone", phone10(document.getElementById("ph").value));
-  document.getElementById("out").onclick = async () => { await sb.auth.signOut(); staff() };
+  document.getElementById("out").onclick = async () => { await sb.auth.signOut(); location.hash = "home" };
   await Promise.all([announcementLoad, loadLog()]);
 }
 
