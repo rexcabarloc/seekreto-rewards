@@ -31,8 +31,7 @@ async function showNote() {
 function home() {
   app.innerHTML = `<h1 class="brand"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></h1><p>Collect ${GOAL} stamps, get a free drink.</p>
   <div class="card"><b>Customers</b><p class="small">Scan this to join.</p><div id="qr"></div>
-  <a class="btn alt" href="#join">Join on this phone</a><a class="btn alt" href="#login">Member log in</a></div>
-  <div class="card"><b>Staff</b><a class="btn" href="#staff">Open scanner</a></div>`;
+  <a class="btn alt" href="#join">Join on this phone</a><a class="btn alt" href="#login">Member log in</a></div>`;
   qr(document.getElementById("qr"), base() + "#join");
 }
 
