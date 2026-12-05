@@ -2,27 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Seekreto rewards</title>
-<style>
-:root{--bg:#faf7f2;--fg:#1f1b16;--mut:#6f665b;--card:#fff;--ac:#8a5a2b;--on:#fff;--ln:#e5ddd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--fg:#f3ece1;--mut:#a89d8e;--card:#241e18;--ac:#d9a066;--on:#17130f;--ln:#3a3128}}
-:root[data-theme="dark"]{--bg:#17130f;--fg:#f3ece1;--mut:#a89d8e;--card:#241e18;--ac:#d9a066;--on:#17130f;--ln:#3a3128}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:420px;margin:0 auto;padding:20px 16px 40px}
-h1{font-size:22px;margin:0 0 4px}p{color:var(--mut);margin:0 0 16px}
-.card{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:16px;margin-bottom:14px}
-label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
-input{width:100%;padding:12px;font-size:16px;border:1px solid var(--ln);border-radius:10px;background:var(--bg);color:var(--fg)}
-button,.btn{display:block;width:100%;padding:13px;margin-top:12px;font-size:16px;font-weight:600;border:0;border-radius:10px;background:var(--ac);color:var(--on);text-align:center;text-decoration:none;cursor:pointer}
-button.alt,.btn.alt{background:transparent;color:var(--fg);border:1px solid var(--ln)}
-.dots{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0}
-.dot{aspect-ratio:1;border-radius:50%;border:2px solid var(--ln);display:grid;place-items:center;font-size:14px;color:var(--mut)}
-.dot.on{background:var(--ac);border-color:var(--ac);color:var(--on)}
-#qr{display:grid;place-items:center;padding:12px;background:#fff;border-radius:12px;width:fit-content;margin:0 auto}
-video{width:100%;border-radius:12px;background:#000;max-height:260px;object-fit:cover}
-.msg{color:var(--ac);font-weight:600;min-height:22px}
-.small{font-size:13px;color:var(--mut)}
-</style></head><body><main id="app"></main>
+<link rel="stylesheet" href="css/styles.css">
+</head><body><main id="app"></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -32,7 +13,7 @@ video{width:100%;border-radius:12px;background:#000;max-height:260px;object-fit:
 const SUPABASE_URL = "https://cnnmiksnmoyxfaifqsnk.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_CkXuUbl0YZnsM9HKugHaUw_mdwqKAYc";
 // ==========================================================================
-const GOAL = 10;
+const GOAL = 10, DAILY = 2;
 const app = document.getElementById("app");
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let stream = null;
@@ -45,12 +26,25 @@ const setMine = v => { try { localStorage.setItem("sk_card", v) } catch (e) {} }
 function qr(el, text) { el.innerHTML = ""; new QRCode(el, { text, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
 
+async function showNote() {
+  try {
+    const { data } = await sb.from("announcement").select("text").eq("id", 1).maybeSingle();
+    const first = app.querySelector("p");
+    if (!data || !data.text || !first) return;
+    const note = document.createElement("div");
+    note.className = "card note";
+    note.textContent = data.text;
+    first.insertAdjacentElement("afterend", note);
+  } catch (e) {}
+}
+
 function home() {
   app.innerHTML = `<h1>Seekreto rewards</h1><p>Collect ${GOAL} stamps, get a free drink.</p>
   <div class="card"><b>Customers</b><p class="small">Scan this to join.</p><div id="qr"></div>
   <a class="btn alt" href="#join">Join on this phone</a><a class="btn alt" href="#login">Member log in</a></div>
   <div class="card"><b>Staff</b><a class="btn" href="#staff">Open scanner</a></div>`;
   qr(document.getElementById("qr"), base() + "#join");
+  showNote();
 }
 
 function pinField(id, auto) {
@@ -99,9 +93,10 @@ async function card() {
   const dots = Array.from({ length: GOAL }, (_, i) => `<div class="dot ${i < m.stamps ? "on" : ""}">${i < m.stamps ? "&#10003;" : i + 1}</div>`).join("");
   app.innerHTML = `<h1>Hi, ${esc(m.name)}</h1><p>${m.stamps >= GOAL ? "Free drink ready. Show this code." : `${GOAL - m.stamps} more for a free drink.`}</p>
   <div class="card"><div class="dots">${dots}</div></div>
-  <div class="card"><div id="qr"></div><p class="small" style="text-align:center;margin:10px 0 0">Show this code at the counter</p></div>
+  <div class="card"><div id="qr"></div><p class="small center">Show this code at the counter</p></div>
   <button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button>`;
   qr(document.getElementById("qr"), id);
+  showNote();
   document.getElementById("rf").onclick = card;
   document.getElementById("lo").onclick = () => { try { localStorage.removeItem("sk_card") } catch (e) {} location.hash = "login" };
 }
@@ -121,7 +116,24 @@ async function staff() {
   <div class="card"><video id="v" playsinline muted></video><canvas id="c" hidden></canvas>
   <button class="alt" id="cam">Start camera</button><div class="small" id="cs"></div></div>
   <div class="card"><label>Or type mobile number</label><input id="ph" type="tel" inputmode="tel"><button class="alt" id="find">Find member</button></div>
-  <div id="res"></div><button class="alt" id="out">Sign out</button>`;
+  <div id="res"></div>
+  <div class="card"><b>Announcement</b><p class="small tight">Shown to members on their card.</p>
+  <textarea id="an" rows="3" maxlength="300"></textarea>
+  <button id="ansave">Publish</button><button class="alt" id="anclr">Clear</button><div class="msg" id="anm"></div></div>
+  <button class="alt" id="out">Sign out</button>`;
+  sb.from("announcement").select("text").eq("id", 1).maybeSingle().then(({ data }) => {
+    const field = document.getElementById("an");
+    if (data && field) field.value = data.text;
+  });
+  const publishAnnouncement = async text => {
+    const { error } = await sb.from("announcement").upsert({ id: 1, text, updated_at: new Date().toISOString() });
+    document.getElementById("anm").textContent = error ? "Could not save. Sign in again." : (text ? "Published." : "Cleared.");
+  };
+  document.getElementById("ansave").onclick = () => publishAnnouncement(document.getElementById("an").value.trim());
+  document.getElementById("anclr").onclick = () => {
+    document.getElementById("an").value = "";
+    publishAnnouncement("");
+  };
   document.getElementById("cam").onclick = scan;
   document.getElementById("find").onclick = () => lookup("phone", phone10(document.getElementById("ph").value));
   document.getElementById("out").onclick = async () => { await sb.auth.signOut(); staff() };
@@ -149,25 +161,35 @@ async function scan() {
   })();
 }
 
+const todayPH = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
+
 async function lookup(col, val) {
   const res = document.getElementById("res");
   const { data: m, error: qe } = await sb.from("members").select("*").eq(col, val).maybeSingle();
   if (qe) { res.innerHTML = `<div class="card msg">Lookup error: ${esc(qe.message)}</div>`; return }
   if (!m) { res.innerHTML = `<div class="card msg">No member found.</div>`; return }
-  const draw = () => {
+  const draw = (msg = "") => {
     const full = m.stamps >= GOAL;
+    const today = m.stamp_day === todayPH() ? m.stamps_today : 0;
+    const capped = today >= DAILY;
     res.innerHTML = `<div class="card"><b>${esc(m.name)}</b><div class="small">${esc(m.phone)}</div>
-    <h1 style="margin-top:10px">${m.stamps} / ${GOAL} stamps</h1>
-    <button id="add">Add stamp</button>
-    ${full ? `<button class="alt" id="red">Redeem free drink</button>` : ""}<div class="msg" id="m2"></div></div>`;
-    const upd = async (patch, ok) => {
-      const { data, error } = await sb.from("members").update(patch).eq("id", m.id).select().single();
-      if (error) { document.getElementById("m2").textContent = "Update failed. Sign in again."; return }
-      Object.assign(m, data); draw(); document.getElementById("m2").textContent = ok;
+    <h1>${m.stamps} / ${GOAL} stamps</h1>
+    <div class="small">Stamped today: ${today} / ${DAILY}</div>
+    ${full ? `<button id="red">Redeem free drink</button>` : capped ? `<button disabled>Daily limit reached</button>` : `<button id="add">Add stamp</button>`}
+    <div class="msg" id="m2">${esc(msg)}</div></div>`;
+    const call = async (fn, successMessage) => {
+      const { data, error } = await sb.rpc(fn, { p_id: m.id });
+      if (error) {
+        const message = error.message;
+        draw(/daily_limit/.test(message) ? `Daily limit of ${DAILY} stamps reached.` : /card_full/.test(message) ? "Card is full. Redeem first." : /not_full/.test(message) ? "Card is not full yet." : "Failed. Sign in again.");
+        return;
+      }
+      Object.assign(m, data);
+      draw(successMessage);
     };
-    document.getElementById("add").onclick = () => upd({ stamps: Math.min(m.stamps + 1, GOAL) }, "Stamp added.");
-    const rd = document.getElementById("red");
-    if (rd) rd.onclick = () => upd({ stamps: m.stamps - GOAL, redeemed: m.redeemed + 1 }, "Redeemed.");
+    const add = document.getElementById("add"), redeem = document.getElementById("red");
+    if (add) add.onclick = () => call("add_stamp", "Stamp added.");
+    if (redeem) redeem.onclick = () => call("redeem_stamp", "Redeemed. Card reset.");
   };
   draw();
 }
