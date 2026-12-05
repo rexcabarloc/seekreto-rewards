@@ -19,22 +19,21 @@ function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); strea
 async function showNote() {
   try {
     const { data } = await sb.from("announcement").select("text").eq("id", 1).maybeSingle();
-    const first = app.querySelector("p");
-    if (!data || !data.text || !first) return;
+    const name = app.querySelector("h1");
+    if (!data || !data.text || !name) return;
     const note = document.createElement("div");
     note.className = "card note";
     note.textContent = data.text;
-    first.insertAdjacentElement("afterend", note);
+    name.insertAdjacentElement("afterend", note);
   } catch (e) {}
 }
 
 function home() {
-  app.innerHTML = `<h1>Seekreto rewards</h1>
+  app.innerHTML = `<h1 class="brand"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></h1><p>Collect ${GOAL} stamps, get a free drink.</p>
   <div class="card"><b>Customers</b><p class="small">Scan this to join.</p><div id="qr"></div>
   <a class="btn alt" href="#join">Join on this phone</a><a class="btn alt" href="#login">Member log in</a></div>
   <div class="card"><b>Staff</b><a class="btn" href="#staff">Open scanner</a></div>`;
   qr(document.getElementById("qr"), base() + "#join");
-  showNote();
 }
 
 function pinField(id, auto) {
@@ -80,7 +79,7 @@ async function card() {
   const { data, error } = await sb.rpc("get_card", { p_id: id });
   const m = data && data[0];
   if (error || !m) { app.innerHTML = `<h1>Card not found</h1><p>Register again or ask staff.</p><a class="btn" href="#join">Register</a>`; return }
-  const dots = Array.from({ length: GOAL }, (_, i) => `<div class="dot ${i < m.stamps ? "on" : ""}">${i < m.stamps ? "&#10003;" : i + 1}</div>`).join("");
+  const dots = Array.from({ length: GOAL }, (_, i) => `<div class="dot ${i < m.stamps ? "on" : ""}">${i < m.stamps ? `<img src="images/logo-eye-alt.png" alt="Stamp collected">` : i + 1}</div>`).join("");
   app.innerHTML = `<h1>Hi, ${esc(m.name)}</h1>
   <div class="card"><div class="dots">${dots}</div></div>
   <div class="card"><div id="qr"></div><p class="small center">Show this code at the counter</p></div>
@@ -107,6 +106,7 @@ async function staff() {
   <button class="alt" id="cam">Start camera</button><div class="small" id="cs"></div></div>
   <div class="card"><label>Or type mobile number</label><input id="ph" type="tel" inputmode="tel"><button class="alt" id="find">Find member</button></div>
   <div id="res"></div>
+  <div class="card"><b>Transaction log</b><div id="log" class="small">Loading...</div></div>
   <div class="card"><b>Announcement</b><p class="small tight">Shown to members on their card.</p>
   <textarea id="an" rows="3" maxlength="300"></textarea>
   <button id="ansave">Publish</button><button class="alt" id="anclr">Clear</button><div class="msg" id="anm"></div></div>
@@ -124,6 +124,7 @@ async function staff() {
     document.getElementById("an").value = "";
     publishAnnouncement("");
   };
+  loadLog();
   document.getElementById("cam").onclick = scan;
   document.getElementById("find").onclick = () => lookup("phone", phone10(document.getElementById("ph").value));
   document.getElementById("out").onclick = async () => { await sb.auth.signOut(); staff() };
@@ -151,6 +152,16 @@ async function scan() {
   })();
 }
 
+async function loadLog() {
+  const el = document.getElementById("log");
+  if (!el) return;
+  const { data, error } = await sb.from("transactions").select("*").order("created_at", { ascending: false }).limit(30);
+  if (error) { el.textContent = "Could not load the log."; return }
+  if (!data.length) { el.textContent = "No transactions yet."; return }
+  const fmt = value => new Date(value).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  el.innerHTML = data.map(row => `<div class="row"><div><b>${esc(row.member_name)}</b> ${row.action === "redeem" ? "redeemed a free drink" : `+1 stamp (${row.stamps_after}/${GOAL})`}<div class="small">Approved by ${esc(row.staff_email || "unknown")}</div></div><div class="small">${esc(fmt(row.created_at))}</div></div>`).join("");
+}
+
 const todayPH = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 
 async function lookup(col, val) {
@@ -176,6 +187,7 @@ async function lookup(col, val) {
       }
       Object.assign(m, data);
       draw(successMessage);
+      loadLog();
     };
     const add = document.getElementById("add"), redeem = document.getElementById("red");
     if (add) add.onclick = () => call("add_stamp", "Stamp added.");
