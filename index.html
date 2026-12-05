@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Seekreto - Re/Wards</title>
+<title>Seekreto rewards</title>
 <style>
 :root{--bg:#faf7f2;--fg:#1f1b16;--mut:#6f665b;--card:#fff;--ac:#8a5a2b;--on:#fff;--ln:#e5ddd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--fg:#f3ece1;--mut:#a89d8e;--card:#241e18;--ac:#d9a066;--on:#17130f;--ln:#3a3128}}
@@ -124,7 +124,8 @@ async function scan() {
 
 async function lookup(col, val) {
   const res = document.getElementById("res");
-  const { data: m } = await sb.from("members").select("*").eq(col, val).maybeSingle();
+  const { data: m, error: qe } = await sb.from("members").select("*").eq(col, val).maybeSingle();
+  if (qe) { res.innerHTML = `<div class="card msg">Lookup error: ${esc(qe.message)}</div>`; return }
   if (!m) { res.innerHTML = `<div class="card msg">No member found.</div>`; return }
   const draw = () => {
     const full = m.stamps >= GOAL;
