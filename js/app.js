@@ -11,8 +11,29 @@ const base = () => location.href.split("#")[0];
 const phone10 = s => String(s || "").replace(/\D/g, "").slice(-10);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const getMine = () => { try { return localStorage.getItem("sk_card") } catch (e) { return null } };
-const setMine = v => { try { localStorage.setItem("sk_card", v) } catch (e) {} };
+const getMine = () => {
+  try {
+    const cookie = document.cookie.split("; ").find(item => item.startsWith("sk_card="));
+    if (cookie) return decodeURIComponent(cookie.slice("sk_card=".length));
+    const stored = localStorage.getItem("sk_card");
+    if (stored) setMine(stored);
+    return stored;
+  } catch (e) { return null }
+};
+const setMine = v => {
+  try {
+    document.cookie = `sk_card=${encodeURIComponent(v)}; Max-Age=2592000; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}`;
+    if (document.cookie.split("; ").some(item => item === `sk_card=${encodeURIComponent(v)}`)) {
+      try { localStorage.removeItem("sk_card") } catch (e) {}
+      return;
+    }
+  } catch (e) {}
+  try { localStorage.setItem("sk_card", v) } catch (e) {}
+};
+const clearMine = () => {
+  try { document.cookie = `sk_card=; Max-Age=0; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}` } catch (e) {}
+  try { localStorage.removeItem("sk_card") } catch (e) {}
+};
 function qr(el, text) { el.innerHTML = ""; new QRCode(el, { text, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
 
@@ -87,7 +108,7 @@ async function card() {
   qr(document.getElementById("qr"), id);
   await showNote();
   document.getElementById("rf").onclick = card;
-  document.getElementById("lo").onclick = () => { try { localStorage.removeItem("sk_card") } catch (e) {} location.hash = "home" };
+  document.getElementById("lo").onclick = () => { clearMine(); location.hash = "home" };
 }
 
 async function staff() {
@@ -207,6 +228,11 @@ async function route() {
   try {
     if (SUPABASE_URL.startsWith("PASTE")) { app.innerHTML = `<h1>Setup needed</h1><p>Paste your Supabase URL and anon key at the top of this file.</p>`; return }
     const v = location.hash.slice(1) || "home";
+    const memberId = getMine();
+    if (v !== "staff" && v !== "card" && memberId && UUID.test(memberId)) {
+      location.hash = "card";
+      return;
+    }
     await ({ home, join, login, card, staff }[v] || home)();
   } finally {
     const remaining = Math.max(0, 1000 - (performance.now() - startedAt));
