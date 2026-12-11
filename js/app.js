@@ -90,6 +90,7 @@ function badgeForStamps(stamps) {
 }
 
 function showBadgePopup(totalStamps, trigger) {
+  document.querySelector(".wallet-content-inner")?.classList.remove("is-entering");
   const tier = badgeForStamps(totalStamps);
   const tierIndex = tier ? BADGE_TIERS.indexOf(tier) : -1;
   const nextTier = BADGE_TIERS[tierIndex + 1] || null;
@@ -167,6 +168,11 @@ async function showNote() {
     note.textContent = data.text;
     anchor.insertAdjacentElement("afterend", note);
   } catch (e) {}
+}
+
+function animateWalletEntrance() {
+  const content = document.querySelector(".wallet-content-inner");
+  if (content) requestAnimationFrame(() => content.classList.add("is-entering"));
 }
 
 function home() {
@@ -251,6 +257,7 @@ async function card() {
   const stamps = Math.min(GOAL, Math.max(0, Number(m.stamps) || 0));
   const dots = Array.from({ length: GOAL }, (_, i) => `<div class="stamp ${i < stamps ? "is-earned" : ""}"${i < stamps ? ` aria-label="Stamp ${i + 1} collected"` : ` aria-label="Stamp ${i + 1} not yet collected"`}><img src="images/${i < stamps ? "logo-eye-alt.png" : "logo-eye.png"}" alt=""></div>`).join("");
   app.innerHTML = `<div class="wallet-content">
+  <div class="wallet-content-inner">
   <header class="wallet-header"><h1>Wallet</h1><button class="member-badge" id="member-badge" type="button" aria-live="polite">Loading badge...</button></header>
   <section class="reward-card" aria-label="Seekreto rewards card">
     <div class="reward-card-top">
@@ -265,6 +272,7 @@ async function card() {
     <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
   </section>
   <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button></div>
+  </div>
   </div>
   <div class="badge-modal" id="badge-modal" hidden>
     <section class="badge-dialog" role="dialog" aria-modal="true" aria-labelledby="badge-popup-title" aria-describedby="badge-popup-description">
@@ -289,6 +297,7 @@ async function card() {
       <section class="badge-max" id="badge-max" hidden>🏆 MAX LEVEL ACHIEVED</section>
     </section>
   </div>`;
+  if (document.getElementById("loader").classList.contains("is-hidden")) animateWalletEntrance();
   qr(document.getElementById("qr"), id, 116);
   const badge = document.getElementById("member-badge");
   const { data: badgeData, error: badgeError } = await sb.rpc("get_lifetime_stamps", { p_id: id });
@@ -483,7 +492,10 @@ async function route() {
       const remaining = Math.max(0, 1000 - (performance.now() - startedAt));
       if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
     }
-    if (version === routeVersion) loader.classList.add("is-hidden");
+    if (version === routeVersion) {
+      loader.classList.add("is-hidden");
+      if (routeName === "card") animateWalletEntrance();
+    }
   }
 }
 window.addEventListener("hashchange", route);

@@ -75,6 +75,10 @@ body.wallet-view {
     transition: transform .32s cubic-bezier(.2, .8, .2, 1);
 }
 
+.wallet-content-inner.is-entering {
+    animation: wallet-content-enter 1.05s cubic-bezier(.2, .8, .2, 1);
+}
+
 .badge-modal-open .wallet-content {
     transform: scale(.93);
 }
@@ -350,6 +354,11 @@ body.wallet-view {
     to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes wallet-content-enter {
+    from { transform: scale(.93); }
+    to { transform: scale(1); }
+}
+
 @keyframes badge-pulse {
     0% { opacity: .8; transform: scale(1); }
     75%, 100% { opacity: 0; transform: scale(1.12); }
@@ -359,7 +368,8 @@ body.wallet-view {
     .badge-dialog,
     .member-badge,
     .member-badge::after,
-    .wallet-content {
+    .wallet-content,
+    .wallet-content-inner {
         animation: none;
         transition: none;
     }
