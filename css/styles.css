@@ -1,14 +1,18 @@
 :root{--bg:#fff;--fg:#070503;--mut:#333;--card:#fff;--ac:#5230b7;--on:#fff;--ln:#e5ddd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{min-height:100vh;margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Space Grotesk", sans-serif;}
-.loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:#08070d;opacity:1}
+.loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(ellipse at center,#35225f 0%,#1b1231 58%,#08070d 100%);opacity:1}
 .loader.is-hidden{display:none}
-.loader-content{display:grid;justify-items:center;gap:18px;width:min(70%,240px)}
+.loader-content{display:none;justify-items:center;gap:18px;width:min(70%,240px)}
+.loader[data-style="number-1"] .loader-number-1,.loader[data-style="tree"] .loader-tree{display:grid}
+.loader-tree{width:min(82%,320px)}
 .loader img{display:block;width:100%;height:auto;object-fit:contain;filter:brightness(0) invert(1)}
+.loader-tree img{width:min(70vw,280px);max-height:min(45vh,340px);filter:none;transform-origin:50% 90%;animation:tree-jiggle 1.15s ease-in-out infinite}
 .loader-progress{display:block;width:76%;height:3px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.16)}
 .loader-progress>span{display:block;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#5230b7,#bca8f4);transform:scaleX(0);transform-origin:left;animation:loader-fill 1.4s ease-in-out infinite}
 @keyframes loader-fill{0%{transform:scaleX(0)}75%,100%{transform:scaleX(1)}}
-@media (prefers-reduced-motion:reduce){.loader-progress>span{animation:none;transform:scaleX(1)}}
+@keyframes tree-jiggle{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-3px) rotate(-.6deg)}75%{transform:translateX(3px) rotate(.6deg)}}
+@media (prefers-reduced-motion:reduce){.loader-progress>span{animation:none;transform:scaleX(1)}.loader-tree img{animation:none}}
 main{max-width:420px;margin:0 auto;padding:20px 16px 40px}
 .splash{min-height:calc(100svh - 60px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 .splash h1.brand{width:100%;margin:0 0 8px}
