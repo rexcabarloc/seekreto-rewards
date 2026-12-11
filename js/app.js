@@ -161,7 +161,6 @@ function home() {
     <div class="home-content">
       <div class="home-brand">
         <img class="home-logo" src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar">
-        <span class="home-divider" aria-hidden="true"></span>
       </div>
       <p class="home-eyebrow">SEEKRETO REWARDS</p>
       <h1>Great drinks.<br>Worth coming back for.</h1>

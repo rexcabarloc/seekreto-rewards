@@ -862,7 +862,7 @@ body.home-view {
     z-index: 1;
     width: min(100%, 390px);
     margin: auto;
-    animation: home-fade-up .85s cubic-bezier(.2, .7, .2, 1) both;
+    animation: home-fade-up 1.05s cubic-bezier(.2, .7, .2, 1) both;
 }
 
 @keyframes home-fade-up {
@@ -873,8 +873,7 @@ body.home-view {
 .home-brand {
     display: grid;
     justify-items: center;
-    gap: 22px;
-    margin: 0 auto 22px;
+    margin: 0 auto 34px;
 }
 
 .home-logo {
@@ -883,27 +882,6 @@ body.home-view {
     max-height: 76px;
     object-fit: contain;
     filter: brightness(0) invert(1);
-}
-
-.home-divider {
-    position: relative;
-    display: block;
-    width: 58px;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(174, 148, 236, .8), transparent);
-}
-
-.home-divider::after {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: #c3adff;
-    box-shadow: 0 0 8px rgba(195, 173, 255, .8);
-    content: "";
-    transform: translate(-50%, -50%);
 }
 
 .home-eyebrow {
@@ -987,8 +965,7 @@ body.home-view {
     }
 
     .home-brand {
-        gap: 18px;
-        margin-bottom: 20px;
+        margin-bottom: 30px;
     }
 
     .home-copy {
