@@ -1,7 +1,7 @@
 :root{--bg:#fff;--fg:#070503;--mut:#333;--card:#fff;--ac:#5230b7;--on:#fff;--ln:#e5ddd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{min-height:100vh;margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Space Grotesk", sans-serif;}
-.loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(ellipse at center,#35225f 0%,#1b1231 58%,#08070d 100%);opacity:1}
+.loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(ellipse at center,#7a111c 0%,#3b0a12 58%,#0b0709 100%);opacity:1}
 .loader.is-hidden{display:none}
 .loader-content{display:none;justify-items:center;gap:18px;width:min(70%,240px)}
 .loader[data-style="number-1"] .loader-number-1,.loader[data-style="tree"] .loader-tree{display:grid}
@@ -129,7 +129,9 @@ body.wallet-view {
 
 .badge-modal[hidden],
 #badge-next[hidden],
-#badge-max[hidden] {
+#badge-max[hidden],
+#badge-tier-section[hidden],
+#badge-share[hidden] {
     display: none;
 }
 
@@ -235,6 +237,68 @@ body.wallet-view {
     line-height: 1.45;
 }
 
+.badge-tier-section {
+    margin-top: 10px;
+}
+
+.badge-tier-list {
+    display: grid;
+    gap: 7px;
+    margin: 4px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.badge-tier {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 9px;
+    border: 1px solid rgba(255, 255, 255, .08);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .025);
+    text-align: left;
+}
+
+.badge-tier-icon {
+    font-size: 18px;
+    text-align: center;
+}
+
+.badge-tier-name {
+    display: grid;
+    gap: 2px;
+}
+
+.badge-tier-name strong {
+    color: #f7f5ff;
+    font-size: 12px;
+}
+
+.badge-tier-name small {
+    color: #aaa3ba;
+    font-size: 10px;
+}
+
+.badge-tier-status {
+    color: #bfb7cf;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.badge-tier.is-current {
+    border-color: rgba(180, 157, 239, .58);
+    background: rgba(102, 70, 194, .18);
+}
+
+.badge-tier.is-current .badge-tier-status {
+    color: #c9b8ff;
+}
+
 .badge-next {
     margin-top: 10px;
 }
@@ -267,6 +331,24 @@ body.wallet-view {
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 1.2px;
+}
+
+.badge-share {
+    margin-top: 12px;
+    border: 1px solid rgba(201, 184, 255, .42);
+    background: linear-gradient(135deg, #7652d9, #5230b7);
+    color: #fff;
+}
+
+.badge-share-status {
+    margin: 8px 0 0;
+    color: #c9b8ff;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.badge-share-status:empty {
+    display: none;
 }
 
 .badge-modal-open {

@@ -48,14 +48,14 @@ const BADGE_TIERS = [
   {
     min: 4,
     title: "Daily Drinker",
-    emoji: "☕",
+    emoji: "⚡",
     description: "Your drink runs are becoming a habit. The staff recognizes you, and your favorite order is becoming part of your daily routine.",
     levelUp: "Stay consistent and collect more stamps to unlock Flavor Hunter status."
   },
   {
     min: 7,
     title: "Flavor Hunter",
-    emoji: "🔍",
+    emoji: "🧭",
     description: "You don't settle for ordinary. You're always searching for your next favorite drink and love exploring new flavors and specials.",
     levelUp: "Continue your flavor adventure and earn more badges to become a Stamp Master."
   },
@@ -97,6 +97,8 @@ function showBadgePopup(totalStamps, trigger) {
   const closeButton = document.getElementById("badge-popup-close");
   const nextBadge = document.getElementById("badge-next");
   const maxBadge = document.getElementById("badge-max");
+  const shareButton = document.getElementById("badge-share");
+  const shareStatus = document.getElementById("badge-share-status");
 
   document.getElementById("badge-popup-icon").textContent = tier ? tier.emoji : "✨";
   document.getElementById("badge-popup-title").textContent = tier ? tier.title : "Your first badge awaits";
@@ -107,6 +109,22 @@ function showBadgePopup(totalStamps, trigger) {
   document.getElementById("badge-level-up").textContent = tier
     ? tier.levelUp
     : "Make a purchase, collect your first stamp, and unlock Newbie Sipper.";
+  const unlockedTiers = BADGE_TIERS.filter(badgeTier => totalStamps >= badgeTier.min);
+  const badgeTierSection = document.getElementById("badge-tier-section");
+  badgeTierSection.hidden = unlockedTiers.length === 0;
+  document.getElementById("badge-tier-list").innerHTML = unlockedTiers.map(badgeTier => {
+    const isCurrent = badgeTier === tier;
+    const status = isCurrent ? "Current" : "Unlocked";
+    const stateClass = isCurrent ? "is-current" : "is-earned";
+    return `<li class="badge-tier ${stateClass}"${isCurrent ? ' aria-current="step"' : ""}>
+      <span class="badge-tier-icon" aria-hidden="true">${badgeTier.emoji}</span>
+      <span class="badge-tier-name"><strong>${badgeTier.title}</strong><small>Unlocks at ${badgeTier.min} lifetime ${badgeTier.min === 1 ? "stamp" : "stamps"}</small></span>
+      <span class="badge-tier-status">${status}</span>
+    </li>`;
+  }).join("");
+  shareButton.hidden = !tier;
+  shareStatus.textContent = "";
+  shareButton.onclick = () => shareBadge(tier, totalStamps, shareButton, shareStatus);
 
   if (nextTier) {
     document.getElementById("badge-next-name").textContent = `${nextTier.emoji} ${nextTier.title}`;
@@ -142,6 +160,146 @@ function showBadgePopup(totalStamps, trigger) {
     if (event.target === modal) close();
   };
   document.addEventListener("keydown", onKeydown);
+}
+
+function badgeImageData(tier, totalStamps) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Could not create the badge image.");
+
+  const background = context.createRadialGradient(540, 420, 80, 540, 540, 760);
+  background.addColorStop(0, "#35225f");
+  background.addColorStop(.58, "#1b1231");
+  background.addColorStop(1, "#08070d");
+  context.fillStyle = background;
+  context.fillRect(0, 0, canvas.width, canvas.height);
+
+  context.beginPath();
+  context.moveTo(98, 56);
+  context.arcTo(1024, 56, 1024, 98, 42);
+  context.arcTo(1024, 1024, 982, 1024, 42);
+  context.arcTo(56, 1024, 56, 982, 42);
+  context.arcTo(56, 56, 98, 56, 42);
+  context.closePath();
+  context.strokeStyle = "rgba(201, 184, 255, .36)";
+  context.lineWidth = 3;
+  context.stroke();
+
+  const logo = document.querySelector(".merchant img");
+  if (!logo || !logo.complete || !logo.naturalWidth) throw new Error("The Seekreto logo is not ready yet.");
+  const logoScale = Math.min(500 / logo.naturalWidth, 135 / logo.naturalHeight);
+  const logoWidth = logo.naturalWidth * logoScale;
+  const logoHeight = logo.naturalHeight * logoScale;
+  context.drawImage(logo, (canvas.width - logoWidth) / 2, 145, logoWidth, logoHeight);
+
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillStyle = "#c9b8ff";
+  context.font = "700 26px 'Space Grotesk', sans-serif";
+  context.fillText("BADGE UNLOCKED", 540, 330);
+
+  const medallion = context.createRadialGradient(500, 420, 10, 540, 470, 160);
+  medallion.addColorStop(0, "#7652d9");
+  medallion.addColorStop(1, "#39216e");
+  context.beginPath();
+  context.arc(540, 480, 128, 0, Math.PI * 2);
+  context.fillStyle = medallion;
+  context.fill();
+  context.strokeStyle = "rgba(221, 207, 255, .72)";
+  context.lineWidth = 3;
+  context.stroke();
+  context.font = "112px sans-serif";
+  context.fillStyle = "#fff";
+  context.fillText(tier.emoji, 540, 480);
+
+  let titleSize = 66;
+  context.font = `700 ${titleSize}px 'Space Grotesk', sans-serif`;
+  while (context.measureText(tier.title).width > 860 && titleSize > 42) {
+    titleSize -= 2;
+    context.font = `700 ${titleSize}px 'Space Grotesk', sans-serif`;
+  }
+  context.fillStyle = "#fff";
+  context.fillText(tier.title, 540, 690);
+  context.fillStyle = "#d2c9e6";
+  context.font = "600 30px 'Space Grotesk', sans-serif";
+  context.fillText(`${totalStamps} LIFETIME ${totalStamps === 1 ? "STAMP" : "STAMPS"} EARNED`, 540, 770);
+  context.fillStyle = "#aaa0bd";
+  context.font = "500 24px 'Space Grotesk', sans-serif";
+  context.fillText("Collect. Sip. Repeat.", 540, 900);
+
+  return canvas.toDataURL("image/png");
+}
+
+function downloadBadgeImage(dataUrl, fileName) {
+  const imageUrl = URL.createObjectURL(badgeBlobFromDataUrl(dataUrl));
+  const link = document.createElement("a");
+  link.href = imageUrl;
+  link.download = fileName;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(imageUrl), 60000);
+}
+
+function badgeBlobFromDataUrl(dataUrl) {
+  const base64 = dataUrl.slice(dataUrl.indexOf(",") + 1);
+  const bytes = Uint8Array.from(atob(base64), character => character.charCodeAt(0));
+  return new Blob([bytes], { type: "image/png" });
+}
+
+function shareBadge(tier, totalStamps, button, status) {
+  const fileName = `seekreto-${tier.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-badge.png`;
+  button.disabled = true;
+  status.textContent = "Preparing your badge image...";
+  try {
+    const dataUrl = badgeImageData(tier, totalStamps);
+    if (typeof File === "function" && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+      const file = new File([badgeBlobFromDataUrl(dataUrl)], fileName, { type: "image/png" });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          navigator.share({
+            files: [file],
+            title: "My Seekreto Rewards Badge",
+            text: `I'm a ${tier.title} with ${totalStamps} lifetime stamps at Seekreto Rewards!`
+          }).then(() => {
+            status.textContent = "";
+          }).catch(error => {
+            if (error.name === "AbortError") {
+              status.textContent = "";
+              return;
+            }
+            console.error("Could not open the badge share sheet.", error);
+            downloadBadgeImage(dataUrl, fileName);
+            status.textContent = "Sharing isn't available here. Downloading your badge image instead.";
+          }).finally(() => {
+            button.disabled = false;
+          });
+          return;
+        } catch (error) {
+          if (error.name === "AbortError") {
+            status.textContent = "";
+            button.disabled = false;
+            return;
+          }
+          console.error("Could not open the badge share sheet.", error);
+          status.textContent = "Sharing isn't available here. Downloading your badge image instead.";
+        }
+      } else {
+        status.textContent = "Your badge image is downloading. Share it from your photos.";
+      }
+      downloadBadgeImage(dataUrl, fileName);
+      return;
+    }
+
+    status.textContent = "Your badge image is downloading. Share it from your photos.";
+    downloadBadgeImage(dataUrl, fileName);
+  } catch (error) {
+    console.error("Could not create or share the badge image.", error);
+    status.textContent = "Could not prepare your badge image. Please try again.";
+  }
+  button.disabled = false;
 }
 
 async function showNote() {
@@ -262,12 +420,18 @@ async function card() {
         <h3>How to Level Up</h3>
         <p id="badge-level-up"></p>
       </section>
+      <section class="badge-popup-section badge-tier-section" id="badge-tier-section">
+        <h3>Unlocked Badges</h3>
+        <ol class="badge-tier-list" id="badge-tier-list"></ol>
+      </section>
       <section class="badge-popup-section badge-next" id="badge-next">
         <span class="badge-section-label">Next Badge</span>
         <strong id="badge-next-name"></strong>
         <span class="badge-next-progress" id="badge-next-progress"></span>
       </section>
       <section class="badge-max" id="badge-max" hidden>🏆 MAX LEVEL ACHIEVED</section>
+      <button class="badge-share" id="badge-share" type="button">Share Badge</button>
+      <p class="badge-share-status" id="badge-share-status" role="status" aria-live="polite"></p>
     </section>
   </div>`;
   qr(document.getElementById("qr"), id, 116);
