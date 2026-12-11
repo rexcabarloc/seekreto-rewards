@@ -833,3 +833,132 @@ body.staff-view {
         gap: 7px;
     }
 }
+
+body.home-view {
+    min-height: 100svh;
+    background:
+        radial-gradient(ellipse at 50% 42%, rgba(71, 45, 136, .2), transparent 58%),
+        #08070d;
+    color: #f7f5ff;
+}
+
+.home-view main#app {
+    width: min(100%, 520px);
+    max-width: none;
+    padding: 20px 24px;
+    text-align: center;
+}
+
+.home-view .splash {
+    position: relative;
+    display: grid;
+    min-height: calc(100svh - 40px);
+    place-items: center;
+    gap: 0;
+}
+
+.home-content {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 390px);
+    margin: auto;
+}
+
+.home-logo {
+    display: block;
+    width: min(86%, 310px);
+    max-height: 76px;
+    object-fit: contain;
+    margin: 0 auto 30px;
+    filter: brightness(0) invert(1);
+}
+
+.home-eyebrow {
+    margin: 0 0 12px;
+    color: #c3adff;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+}
+
+.home-content h1 {
+    margin: 0;
+    color: #fff;
+    font-size: clamp(32px, 8vw, 42px);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -1.2px;
+}
+
+.home-copy {
+    max-width: 330px;
+    margin: 16px auto 28px;
+    color: #bdb8c9;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+.home-actions {
+    display: grid;
+    gap: 11px;
+}
+
+.home-view .home-actions .btn {
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 13px 18px;
+    border-radius: 14px;
+    font-size: 15px;
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.home-view .home-actions .btn:not(.alt) {
+    background: linear-gradient(135deg, #7652d9, #5230b7);
+    box-shadow: 0 9px 24px rgba(82, 48, 183, .28);
+}
+
+.home-view .home-actions .btn:not(.alt):hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(82, 48, 183, .38);
+}
+
+.home-view .home-actions .btn.alt {
+    border: 1px solid #494052;
+    background: rgba(255, 255, 255, .035);
+    color: #eee9fa;
+}
+
+.home-view .home-actions .btn.alt:hover {
+    border-color: #806bb1;
+    background: rgba(82, 48, 183, .12);
+}
+
+.home-footnote {
+    margin: 22px 0 0;
+    color: #878193;
+    font-size: 12px;
+}
+
+@media (max-width: 420px) {
+    .home-view main#app {
+        padding: 18px 22px;
+    }
+
+    .home-logo {
+        margin-bottom: 25px;
+    }
+
+    .home-copy {
+        margin: 14px auto 24px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .home-view .home-actions .btn {
+        transition: none;
+    }
+}

@@ -158,9 +158,17 @@ async function showNote() {
 
 function home() {
   app.innerHTML = `<section class="splash">
-  <h1 class="brand"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></h1>
-  <a class="btn" href="#join">Register</a>
-  <a class="btn alt" href="#login">Member Login</a>
+    <div class="home-content">
+      <img class="home-logo" src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar">
+      <p class="home-eyebrow">SEEKRETO REWARDS</p>
+      <h1>Great drinks.<br>Worth coming back for.</h1>
+      <p class="home-copy">Collect stamps with every visit and unlock your next favorite reward.</p>
+      <div class="home-actions">
+        <a class="btn" href="#join">Join the rewards club</a>
+        <a class="btn alt" href="#login">Already a member? Log in</a>
+      </div>
+      <p class="home-footnote">Every stamp brings you closer to a free drink.</p>
+    </div>
   </section>`;
 }
 
@@ -416,6 +424,7 @@ async function route() {
   const routeName = location.hash.slice(1);
   document.body.classList.toggle("wallet-view", routeName === "card");
   document.body.classList.toggle("staff-view", routeName === "staff");
+  document.body.classList.toggle("home-view", !routeName || routeName === "home");
   stop();
   loader.classList.remove("is-hidden");
   try {
