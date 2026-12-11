@@ -175,16 +175,25 @@ function home() {
 }
 
 function pinField(id, auto) {
-  return `<label>${id === "pin" ? "4-digit PIN" : ""}</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="${auto}">`;
+  return `<label for="pin">${id === "pin" ? "4-digit PIN" : ""}</label><input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="${auto}">`;
 }
 
 function join() {
-  app.innerHTML = `<h1>Join rewards</h1><p>Name, mobile number and a 4-digit PIN.</p>
-  <div class="card"><label>Name</label><input id="n" autocomplete="name">
-  <label>Mobile number</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
-  ${pinField("pin", "new-password")}
-  <button id="go">Register</button><div class="msg" id="m"></div></div>
-  <a class="btn alt" href="#login">Already a member? Log in</a>`;
+  app.innerHTML = `<section class="auth-page">
+    <a class="auth-brand" href="#home" aria-label="Seekreto home"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></a>
+    <div class="auth-content">
+      <p class="home-eyebrow">SEEKRETO REWARDS</p>
+      <h1>Join the rewards club</h1>
+      <p class="auth-intro">Create your account and start collecting stamps with every visit.</p>
+      <div class="card auth-form-card">
+        <label for="n">Name</label><input id="n" autocomplete="name">
+        <label for="p">Mobile number</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
+        ${pinField("pin", "new-password")}
+        <button id="go">Create my account</button><div class="msg" id="m" aria-live="polite"></div>
+      </div>
+      <p class="auth-switch">Already a member? <a href="#login">Log in</a></p>
+    </div>
+  </section>`;
   document.getElementById("go").onclick = async () => {
     const name = document.getElementById("n").value.trim(), ph = phone10(document.getElementById("p").value), pin = document.getElementById("pin").value, m = document.getElementById("m");
     if (!name || ph.length < 10) { m.textContent = "Enter your name and a valid mobile number."; return }
@@ -197,11 +206,20 @@ function join() {
 }
 
 function login() {
-  app.innerHTML = `<h1>Member log in</h1><p>Use the mobile number and PIN you registered with.</p>
-  <div class="card"><label>Mobile number</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
-  ${pinField("pin", "current-password")}
-  <button id="go">Log in</button><div class="msg" id="m"></div></div>
-  <a class="btn alt" href="#join">New here? Register</a>`;
+  app.innerHTML = `<section class="auth-page">
+    <a class="auth-brand" href="#home" aria-label="Seekreto home"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></a>
+    <div class="auth-content">
+      <p class="home-eyebrow">SEEKRETO REWARDS</p>
+      <h1>Welcome back</h1>
+      <p class="auth-intro">Log in with the mobile number and PIN you registered with.</p>
+      <div class="card auth-form-card">
+        <label for="p">Mobile number</label><input id="p" type="tel" inputmode="tel" autocomplete="tel" placeholder="09XX XXX XXXX">
+        ${pinField("pin", "current-password")}
+        <button id="go">Log in</button><div class="msg" id="m" aria-live="polite"></div>
+      </div>
+      <p class="auth-switch">New to Seekreto? <a href="#join">Create an account</a></p>
+    </div>
+  </section>`;
   document.getElementById("go").onclick = async () => {
     const ph = phone10(document.getElementById("p").value), pin = document.getElementById("pin").value, m = document.getElementById("m");
     if (ph.length < 10 || !/^\d{4}$/.test(pin)) { m.textContent = "Enter your mobile number and 4-digit PIN."; return }
@@ -426,9 +444,11 @@ async function route() {
   const routeName = location.hash.slice(1);
   const v = routeName || "home";
   const isHome = v === "home";
+  const isAuth = v === "join" || v === "login";
   document.body.classList.toggle("wallet-view", routeName === "card");
   document.body.classList.toggle("staff-view", routeName === "staff");
   document.body.classList.toggle("home-view", isHome);
+  document.body.classList.toggle("auth-view", isAuth);
   stop();
   loader.classList.toggle("is-hidden", isHome);
   try {
