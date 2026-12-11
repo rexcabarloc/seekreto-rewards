@@ -268,24 +268,51 @@ async function card() {
 async function staff() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) {
-    app.innerHTML = `<h1>Staff login</h1><div class="card"><label>Email</label><input id="e" type="email" autocomplete="username">
-    <label>Password</label><input id="pw" type="password" autocomplete="current-password"><button id="ok">Sign in</button><div class="msg" id="m"></div></div>`;
+    app.innerHTML = `<section class="staff-login">
+      <img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar">
+      <h1>Staff sign in</h1>
+      <p>Access the rewards dashboard to manage member stamps.</p>
+      <div class="card"><label>Email</label><input id="e" type="email" autocomplete="username">
+      <label>Password</label><input id="pw" type="password" autocomplete="current-password"><button id="ok">Sign in</button><div class="msg" id="m"></div></div>
+    </section>`;
     document.getElementById("ok").onclick = async () => {
       const { error } = await sb.auth.signInWithPassword({ email: document.getElementById("e").value.trim(), password: document.getElementById("pw").value });
       if (error) document.getElementById("m").textContent = "Wrong email or password."; else staff();
     };
     return;
   }
-  app.innerHTML = `<h1>Scan member</h1>
-  <div class="card"><video id="v" playsinline muted></video><canvas id="c" hidden></canvas>
-  <button class="alt" id="cam">Start camera</button><div class="small" id="cs"></div></div>
-  <div class="card"><label>Or type mobile number</label><input id="ph" type="tel" inputmode="tel"><button class="alt" id="find">Find member</button></div>
-  <div id="res"></div>
-  <div class="card"><b>Transaction log</b><div id="log" class="small">Loading...</div></div>
-  <div class="card"><b>Announcement</b><p class="small tight">Shown to members on their card.</p>
-  <textarea id="an" rows="3" maxlength="300"></textarea>
-  <button id="ansave">Publish</button><button class="alt" id="anclr">Clear</button><div class="msg" id="anm"></div></div>
-  <button class="alt" id="out">Sign out</button>`;
+  app.innerHTML = `<header class="staff-header">
+    <div><span class="staff-eyebrow">Seekreto Rewards · Staff</span><h1>Staff dashboard</h1>
+    <p>Scan a member card or look them up to manage stamps.</p></div>
+    <button class="alt" id="out">Sign out</button>
+  </header>
+  <div class="staff-dashboard">
+    <section class="staff-workspace" aria-label="Member tools">
+      <div class="card staff-panel">
+        <div class="staff-panel-heading"><span class="staff-step">01</span><div><h2>Scan member card</h2><p>Use the member's QR code to find their account.</p></div></div>
+        <video id="v" playsinline muted></video><canvas id="c" hidden></canvas>
+        <button class="alt" id="cam">Start camera</button><div class="small" id="cs" aria-live="polite"></div>
+      </div>
+      <div class="card staff-panel staff-lookup">
+        <div class="staff-panel-heading"><span class="staff-step">02</span><div><h2>Find a member</h2><p>Or search using their mobile number.</p></div></div>
+        <label for="ph">Mobile number</label><div class="staff-search"><input id="ph" type="tel" inputmode="tel" autocomplete="tel"><button class="alt" id="find">Find</button></div>
+      </div>
+      <div id="res" class="staff-result"></div>
+    </section>
+    <aside class="staff-management" aria-label="Rewards management">
+      <section class="card staff-panel">
+        <div class="staff-panel-heading"><span class="staff-step">03</span><div><h2>Recent activity</h2><p>Latest member stamp transactions.</p></div></div>
+        <div id="log" class="small" role="log" aria-label="Recent transactions">Loading...</div>
+      </section>
+      <section class="card staff-panel">
+        <div class="staff-panel-heading"><span class="staff-step">04</span><div><h2>Member announcement</h2><p>Shown on every member's rewards card.</p></div></div>
+        <label for="an">Announcement message</label>
+        <textarea id="an" rows="3" maxlength="300"></textarea>
+        <div class="staff-announcement-actions"><button id="ansave">Publish</button><button class="alt" id="anclr">Clear</button></div>
+        <div class="msg" id="anm" aria-live="polite"></div>
+      </section>
+    </aside>
+  </div>`;
   const announcementLoad = sb.from("announcement").select("text").eq("id", 1).maybeSingle().then(({ data }) => {
     const field = document.getElementById("an");
     if (data && field) field.value = data.text;
@@ -377,7 +404,9 @@ async function route() {
   const version = ++routeVersion;
   const startedAt = performance.now();
   const loader = document.getElementById("loader");
-  document.body.classList.toggle("wallet-view", location.hash.slice(1) === "card");
+  const routeName = location.hash.slice(1);
+  document.body.classList.toggle("wallet-view", routeName === "card");
+  document.body.classList.toggle("staff-view", routeName === "staff");
   stop();
   loader.classList.remove("is-hidden");
   try {
