@@ -130,8 +130,7 @@ body.wallet-view {
 .badge-modal[hidden],
 #badge-next[hidden],
 #badge-max[hidden],
-#badge-tier-section[hidden],
-#badge-share[hidden] {
+#badge-tier-section[hidden] {
     display: none;
 }
 
@@ -331,24 +330,6 @@ body.wallet-view {
     font-size: 13px;
     font-weight: 800;
     letter-spacing: 1.2px;
-}
-
-.badge-share {
-    margin-top: 12px;
-    border: 1px solid rgba(201, 184, 255, .42);
-    background: linear-gradient(135deg, #7652d9, #5230b7);
-    color: #fff;
-}
-
-.badge-share-status {
-    margin: 8px 0 0;
-    color: #c9b8ff;
-    font-size: 12px;
-    line-height: 1.4;
-}
-
-.badge-share-status:empty {
-    display: none;
 }
 
 .badge-modal-open {

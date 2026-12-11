@@ -8,6 +8,12 @@ Member badges count lifetime stamp transactions, excluding redemptions. Run
 Supabase SQL Editor so members can retrieve their own badge total without
 granting client access to the transactions table.
 
+## Member stamp cooldown
+
+Run [`supabase/stamp-cooldown.sql`](./supabase/stamp-cooldown.sql) in the
+Supabase SQL Editor to enforce a 10-minute cooldown between earned stamps for
+each member, across staff sessions and cards. Redemptions are not affected.
+
 ## Staff announcement access
 
 The staff announcement editor is enabled when the signed-in Supabase Auth
