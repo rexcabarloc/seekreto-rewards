@@ -1,7 +1,7 @@
 :root{--bg:#fff;--fg:#070503;--mut:#333;--card:#fff;--ac:#5230b7;--on:#fff;--ln:#e5ddd0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
 body{min-height:100vh;margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 "Space Grotesk", sans-serif;}
-.loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(ellipse at center,#4b131c 0%,#270e13 58%,#090709 100%);opacity:1}
+.loader{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;background:radial-gradient(ellipse at center,#5d1620 0%,#34131a 58%,#0b0809 100%);opacity:1}
 .loader.is-hidden{display:none}
 .loader-content{display:none;justify-items:center;gap:18px;width:min(70%,240px)}
 .loader[data-style="number-1"] .loader-number-1,.loader[data-style="tree"] .loader-tree{display:grid}
