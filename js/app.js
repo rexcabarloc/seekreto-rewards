@@ -37,14 +37,111 @@ const clearMine = () => {
 function qr(el, text, size = 180) { el.innerHTML = ""; new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
 
+const BADGE_TIERS = [
+  {
+    min: 1,
+    title: "Newbie Sipper",
+    emoji: "🌱",
+    description: "You're just getting started on your drink journey. You've found something you love, but there's still a whole world of flavors waiting to be explored.",
+    levelUp: "Keep collecting stamps and visiting regularly to become a Daily Drinker."
+  },
+  {
+    min: 4,
+    title: "Daily Drinker",
+    emoji: "☕",
+    description: "Your drink runs are becoming a habit. The staff recognizes you, and your favorite order is becoming part of your daily routine.",
+    levelUp: "Stay consistent and collect more stamps to unlock Flavor Hunter status."
+  },
+  {
+    min: 7,
+    title: "Flavor Hunter",
+    emoji: "🔍",
+    description: "You don't settle for ordinary. You're always searching for your next favorite drink and love exploring new flavors and specials.",
+    levelUp: "Continue your flavor adventure and earn more badges to become a Stamp Master."
+  },
+  {
+    min: 11,
+    title: "Stamp Master",
+    emoji: "🎯",
+    description: "Most people stop after a reward. Not you. You've mastered the art of collecting stamps and know exactly how to maximize every visit.",
+    levelUp: "Keep building your collection to earn exclusive Gold Member status."
+  },
+  {
+    min: 16,
+    title: "Gold Member",
+    emoji: "✨",
+    description: "Your loyalty shines bright. You've become one of our most valued customers and your dedication stands out from the crowd.",
+    levelUp: "A few more badges and you'll reach legendary status."
+  },
+  {
+    min: 21,
+    title: "Drink Legend",
+    emoji: "👑",
+    description: "You've achieved ultimate status. Your dedication, countless visits, and passion for great drinks have earned you legendary recognition.",
+    levelUp: "You've reached the top. Keep collecting stamps and enjoying your rewards as one of our legends."
+  }
+];
+
 function badgeForStamps(stamps) {
-  if (stamps >= 21) return "Drink Legend 👑";
-  if (stamps >= 16) return "Gold Member ✨";
-  if (stamps >= 11) return "Stamp Master 🎯";
-  if (stamps >= 7) return "Flavor Hunter 🍹";
-  if (stamps >= 4) return "Daily Drinker ☕";
-  if (stamps >= 1) return "Newbie Sipper 🧋";
-  return "No badge yet";
+  for (let i = BADGE_TIERS.length - 1; i >= 0; i--) {
+    if (stamps >= BADGE_TIERS[i].min) return BADGE_TIERS[i];
+  }
+  return null;
+}
+
+function showBadgePopup(totalStamps, trigger) {
+  const tier = badgeForStamps(totalStamps);
+  const tierIndex = tier ? BADGE_TIERS.indexOf(tier) : -1;
+  const nextTier = BADGE_TIERS[tierIndex + 1] || null;
+  const modal = document.getElementById("badge-modal");
+  const closeButton = document.getElementById("badge-popup-close");
+  const nextBadge = document.getElementById("badge-next");
+  const maxBadge = document.getElementById("badge-max");
+
+  document.getElementById("badge-popup-icon").textContent = tier ? tier.emoji : "✨";
+  document.getElementById("badge-popup-title").textContent = tier ? tier.title : "Your first badge awaits";
+  document.getElementById("badge-popup-kicker").textContent = `${totalStamps} lifetime ${totalStamps === 1 ? "stamp" : "stamps"} earned`;
+  document.getElementById("badge-popup-description").textContent = tier
+    ? tier.description
+    : "Every great drink journey starts somewhere. Your first stamp is the start of a whole world of flavors to explore.";
+  document.getElementById("badge-level-up").textContent = tier
+    ? tier.levelUp
+    : "Make a purchase, collect your first stamp, and unlock Newbie Sipper.";
+
+  if (nextTier) {
+    document.getElementById("badge-next-name").textContent = `${nextTier.emoji} ${nextTier.title}`;
+    const remaining = Math.max(0, nextTier.min - totalStamps);
+    document.getElementById("badge-next-progress").textContent = `${remaining} more ${remaining === 1 ? "stamp" : "stamps"} to unlock`;
+    nextBadge.hidden = false;
+    maxBadge.hidden = true;
+  } else {
+    nextBadge.hidden = true;
+    maxBadge.hidden = false;
+  }
+
+  modal.hidden = false;
+  document.body.classList.add("badge-modal-open");
+  closeButton.focus();
+
+  const close = () => {
+    modal.hidden = true;
+    document.body.classList.remove("badge-modal-open");
+    document.removeEventListener("keydown", onKeydown);
+    trigger.focus();
+  };
+  const onKeydown = event => {
+    if (event.key === "Escape") close();
+    if (event.key === "Tab") {
+      event.preventDefault();
+      closeButton.focus();
+    }
+  };
+
+  closeButton.onclick = close;
+  modal.onclick = event => {
+    if (event.target === modal) close();
+  };
+  document.addEventListener("keydown", onKeydown);
 }
 
 async function showNote() {
@@ -112,7 +209,7 @@ async function card() {
   if (error || !m) { app.innerHTML = `<h1>Card not found</h1><p>Register again or ask staff.</p><a class="btn" href="#join">Register</a>`; return }
   const stamps = Math.min(GOAL, Math.max(0, Number(m.stamps) || 0));
   const dots = Array.from({ length: GOAL }, (_, i) => `<div class="stamp ${i < stamps ? "is-earned" : ""}"${i < stamps ? ` aria-label="Stamp ${i + 1} collected"` : ` aria-label="Stamp ${i + 1} not yet collected"`}><img src="images/${i < stamps ? "logo-eye-alt.png" : "logo-eye.png"}" alt=""></div>`).join("");
-  app.innerHTML = `<header class="wallet-header"><h1>Wallet</h1><span class="member-badge" id="member-badge" aria-live="polite">Loading badge...</span></header>
+  app.innerHTML = `<header class="wallet-header"><h1>Wallet</h1><button class="member-badge" id="member-badge" type="button" aria-live="polite">Loading badge...</button></header>
   <section class="reward-card" aria-label="Seekreto rewards card">
     <div class="reward-card-top">
       <div class="merchant"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></div>
@@ -125,7 +222,26 @@ async function card() {
     </div>
     <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
   </section>
-  <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button></div>`;
+  <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button></div>
+  <div class="badge-modal" id="badge-modal" hidden>
+    <section class="badge-dialog" role="dialog" aria-modal="true" aria-labelledby="badge-popup-title" aria-describedby="badge-popup-description">
+      <button class="badge-popup-close" id="badge-popup-close" type="button" aria-label="Close badge details">×</button>
+      <div class="badge-popup-icon" id="badge-popup-icon" aria-hidden="true"></div>
+      <h2 id="badge-popup-title"></h2>
+      <p class="badge-popup-kicker" id="badge-popup-kicker"></p>
+      <p class="badge-popup-description" id="badge-popup-description"></p>
+      <section class="badge-popup-section">
+        <h3>How to Level Up</h3>
+        <p id="badge-level-up"></p>
+      </section>
+      <section class="badge-popup-section badge-next" id="badge-next">
+        <span class="badge-section-label">Next Badge</span>
+        <strong id="badge-next-name"></strong>
+        <span class="badge-next-progress" id="badge-next-progress"></span>
+      </section>
+      <section class="badge-max" id="badge-max" hidden>🏆 MAX LEVEL ACHIEVED</section>
+    </section>
+  </div>`;
   qr(document.getElementById("qr"), id, 116);
   const badge = document.getElementById("member-badge");
   const { data: badgeData, error: badgeError } = await sb.rpc("get_lifetime_stamps", { p_id: id });
@@ -135,9 +251,14 @@ async function card() {
   if (badgeError || !Number.isFinite(lifetimeStamps)) {
     badge.textContent = "Badge setup needed";
     badge.title = "Run supabase/lifetime-badge.sql in the Supabase SQL Editor.";
+    badge.disabled = true;
     console.error("Could not load lifetime stamp count.", badgeError || "Count was not returned.");
   } else {
-    badge.textContent = badgeForStamps(Math.max(lifetimeStamps, stamps));
+    const totalStamps = Math.max(lifetimeStamps, stamps);
+    const tier = badgeForStamps(totalStamps);
+    badge.textContent = tier ? `${tier.emoji} ${tier.title}` : "No badge yet";
+    badge.setAttribute("aria-label", tier ? `View ${tier.title} badge details` : "View badge details");
+    badge.onclick = () => showBadgePopup(totalStamps, badge);
   }
   await showNote();
   document.getElementById("rf").onclick = card;
