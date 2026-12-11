@@ -281,6 +281,7 @@ async function staff() {
     };
     return;
   }
+  const canManageAnnouncement = session.user.app_metadata?.role === "admin";
   app.innerHTML = `<header class="staff-header">
     <div><span class="staff-eyebrow">Seekreto Rewards · Staff</span><h1>Staff dashboard</h1>
     <p>Scan a member card or look them up to manage stamps.</p></div>
@@ -305,10 +306,12 @@ async function staff() {
         <div id="log" class="small" role="log" aria-label="Recent transactions">Loading...</div>
       </section>
       <section class="card staff-panel">
-        <div class="staff-panel-heading"><span class="staff-step">04</span><div><h2>Member announcement</h2><p>Shown on every member's rewards card.</p></div></div>
-        <label for="an">Announcement message</label>
-        <textarea id="an" rows="3" maxlength="300"></textarea>
-        <div class="staff-announcement-actions"><button id="ansave">Publish</button><button class="alt" id="anclr">Clear</button></div>
+        <div class="staff-panel-heading"><span class="staff-step">04</span><div><h2>Member announcement</h2><p>${canManageAnnouncement ? "Shown on every member's rewards card." : "Only designated admins can edit this announcement."}</p></div></div>
+        <fieldset class="staff-announcement-settings"${canManageAnnouncement ? "" : " disabled"}>
+          <label for="an">Announcement message</label>
+          <textarea id="an" rows="3" maxlength="300"></textarea>
+          <div class="staff-announcement-actions"><button id="ansave">Publish</button><button class="alt" id="anclr">Clear</button></div>
+        </fieldset>
         <div class="msg" id="anm" aria-live="polite"></div>
       </section>
     </aside>
@@ -318,6 +321,10 @@ async function staff() {
     if (data && field) field.value = data.text;
   });
   const publishAnnouncement = async text => {
+    if (!canManageAnnouncement) {
+      document.getElementById("anm").textContent = "Only designated admins can edit the announcement.";
+      return;
+    }
     const { error } = await sb.from("announcement").upsert({ id: 1, text, updated_at: new Date().toISOString() });
     document.getElementById("anm").textContent = error ? "Could not save. Sign in again." : (text ? "Published." : "Cleared.");
   };

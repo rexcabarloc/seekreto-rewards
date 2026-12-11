@@ -663,6 +663,17 @@ body.staff-view {
     min-height: 110px;
 }
 
+.staff-announcement-settings {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.staff-announcement-settings:disabled {
+    opacity: .55;
+}
+
 .staff-announcement-actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
