@@ -874,8 +874,13 @@ body.home-view {
 }
 
 .home-eyebrow {
-    margin: 0 0 12px;
-    color: #c3adff;
+    width: fit-content;
+    margin: 0 auto 12px;
+    padding: 6px 13px;
+    border: 1px solid rgba(174, 148, 236, .48);
+    border-radius: 999px;
+    background: rgba(82, 48, 183, .14);
+    color: #fff;
     font-size: 11px;
     font-weight: 700;
     letter-spacing: 2px;
