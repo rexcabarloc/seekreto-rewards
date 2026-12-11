@@ -285,7 +285,9 @@ async function staff() {
   app.innerHTML = `<header class="staff-header">
     <div><span class="staff-eyebrow">Seekreto Rewards · Staff</span><h1>Staff dashboard</h1>
     <p>Scan a member card or look them up to manage stamps.</p></div>
-    <button class="alt" id="out">Sign out</button>
+    <button class="alt staff-logout" id="out" type="button" aria-label="Sign out" title="Sign out">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H5v16h5M14 8l4 4-4 4m4-4H9" /></svg>
+    </button>
   </header>
   <div class="staff-dashboard">
     <section class="staff-workspace" aria-label="Member tools">

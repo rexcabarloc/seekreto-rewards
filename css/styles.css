@@ -500,6 +500,36 @@ body.staff-view {
     color: #eee9fa;
 }
 
+.staff-view .staff-header > button.staff-logout {
+    display: grid;
+    width: 42px;
+    min-width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 1px solid #55466f;
+    border-radius: 50%;
+    background: rgba(82, 48, 183, .2);
+    color: #e8ddff;
+}
+
+.staff-logout svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.8;
+}
+
+.staff-view .staff-header > button.staff-logout:hover {
+    border-color: #9c7de0;
+    background: rgba(82, 48, 183, .4);
+}
+
 .staff-dashboard {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(320px, .85fr);
@@ -747,15 +777,41 @@ body.staff-view {
 
 @media (max-width: 420px) {
     .staff-header {
-        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+        margin-bottom: 16px;
     }
 
-    .staff-view .staff-header > button {
-        align-self: flex-end;
+    .staff-view main#app {
+        padding: 18px 14px 32px;
+    }
+
+    .staff-header h1 {
+        font-size: clamp(22px, 7vw, 28px);
+    }
+
+    .staff-header p {
+        font-size: 13px;
+        line-height: 1.4;
     }
 
     .staff-view .staff-panel {
-        padding: 15px;
+        padding: 14px;
+    }
+
+    .staff-workspace,
+    .staff-management {
+        gap: 12px;
+    }
+
+    .staff-panel-heading {
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+
+    .staff-view video {
+        min-height: 150px;
+        max-height: 180px;
     }
 
     .staff-view #log .row > div:last-child {
