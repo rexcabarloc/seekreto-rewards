@@ -422,14 +422,15 @@ async function route() {
   const startedAt = performance.now();
   const loader = document.getElementById("loader");
   const routeName = location.hash.slice(1);
+  const v = routeName || "home";
+  const isHome = v === "home";
   document.body.classList.toggle("wallet-view", routeName === "card");
   document.body.classList.toggle("staff-view", routeName === "staff");
-  document.body.classList.toggle("home-view", !routeName || routeName === "home");
+  document.body.classList.toggle("home-view", isHome);
   stop();
-  loader.classList.remove("is-hidden");
+  loader.classList.toggle("is-hidden", isHome);
   try {
     if (SUPABASE_URL.startsWith("PASTE")) { app.innerHTML = `<h1>Setup needed</h1><p>Paste your Supabase URL and anon key at the top of this file.</p>`; return }
-    const v = location.hash.slice(1) || "home";
     const memberId = getMine();
     if (v !== "staff" && v !== "card" && memberId && UUID.test(memberId)) {
       location.hash = "card";
@@ -437,8 +438,10 @@ async function route() {
     }
     await ({ home, join, login, card, staff }[v] || home)();
   } finally {
-    const remaining = Math.max(0, 1000 - (performance.now() - startedAt));
-    if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
+    if (!isHome) {
+      const remaining = Math.max(0, 1000 - (performance.now() - startedAt));
+      if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
+    }
     if (version === routeVersion) loader.classList.add("is-hidden");
   }
 }
