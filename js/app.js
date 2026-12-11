@@ -460,7 +460,7 @@ async function route() {
     }
     await ({ home, join, login, card, staff }[v] || home)();
   } finally {
-    if (!isHome) {
+    if (!isHome && version === routeVersion) {
       const remaining = Math.max(0, 1000 - (performance.now() - startedAt));
       if (remaining) await new Promise(resolve => setTimeout(resolve, remaining));
     }
