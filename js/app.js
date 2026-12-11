@@ -250,7 +250,8 @@ async function card() {
   if (error || !m) { app.innerHTML = `<h1>Card not found</h1><p>Register again or ask staff.</p><a class="btn" href="#join">Register</a>`; return }
   const stamps = Math.min(GOAL, Math.max(0, Number(m.stamps) || 0));
   const dots = Array.from({ length: GOAL }, (_, i) => `<div class="stamp ${i < stamps ? "is-earned" : ""}"${i < stamps ? ` aria-label="Stamp ${i + 1} collected"` : ` aria-label="Stamp ${i + 1} not yet collected"`}><img src="images/${i < stamps ? "logo-eye-alt.png" : "logo-eye.png"}" alt=""></div>`).join("");
-  app.innerHTML = `<header class="wallet-header"><h1>Wallet</h1><button class="member-badge" id="member-badge" type="button" aria-live="polite">Loading badge...</button></header>
+  app.innerHTML = `<div class="wallet-content">
+  <header class="wallet-header"><h1>Wallet</h1><button class="member-badge" id="member-badge" type="button" aria-live="polite">Loading badge...</button></header>
   <section class="reward-card" aria-label="Seekreto rewards card">
     <div class="reward-card-top">
       <div class="merchant"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></div>
@@ -264,6 +265,7 @@ async function card() {
     <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
   </section>
   <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button></div>
+  </div>
   <div class="badge-modal" id="badge-modal" hidden>
     <section class="badge-dialog" role="dialog" aria-modal="true" aria-labelledby="badge-popup-title" aria-describedby="badge-popup-description">
       <button class="badge-popup-close" id="badge-popup-close" type="button" aria-label="Close badge details">×</button>

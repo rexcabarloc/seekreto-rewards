@@ -70,6 +70,15 @@ body.wallet-view {
     text-align: left;
 }
 
+.wallet-content {
+    transform-origin: center center;
+    transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+}
+
+.badge-modal-open .wallet-content {
+    transform: scale(.93);
+}
+
 .wallet-header {
     display: flex;
     align-items: center;
@@ -349,7 +358,8 @@ body.wallet-view {
 @media (prefers-reduced-motion: reduce) {
     .badge-dialog,
     .member-badge,
-    .member-badge::after {
+    .member-badge::after,
+    .wallet-content {
         animation: none;
         transition: none;
     }
