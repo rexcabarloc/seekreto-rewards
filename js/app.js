@@ -37,6 +37,16 @@ const clearMine = () => {
 function qr(el, text, size = 180) { el.innerHTML = ""; new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
 
+function badgeForStamps(stamps) {
+  if (stamps >= 21) return "Drink Legend 👑";
+  if (stamps >= 16) return "Gold Member ✨";
+  if (stamps >= 11) return "Stamp Master 🎯";
+  if (stamps >= 7) return "Flavor Hunter 🍹";
+  if (stamps >= 4) return "Daily Drinker ☕";
+  if (stamps >= 1) return "Newbie Sipper 🧋";
+  return "No badge yet";
+}
+
 async function showNote() {
   try {
     const { data } = await sb.from("announcement").select("text").eq("id", 1).maybeSingle();
@@ -102,7 +112,7 @@ async function card() {
   if (error || !m) { app.innerHTML = `<h1>Card not found</h1><p>Register again or ask staff.</p><a class="btn" href="#join">Register</a>`; return }
   const stamps = Math.min(GOAL, Math.max(0, Number(m.stamps) || 0));
   const dots = Array.from({ length: GOAL }, (_, i) => `<div class="stamp ${i < stamps ? "is-earned" : ""}"${i < stamps ? ` aria-label="Stamp ${i + 1} collected"` : ` aria-label="Stamp ${i + 1} not yet collected"`}><img src="images/${i < stamps ? "logo-eye-alt.png" : "logo-eye.png"}" alt=""></div>`).join("");
-  app.innerHTML = `<header class="wallet-header"><h1>Wallet</h1><span class="wallet-menu" aria-hidden="true">•••</span></header>
+  app.innerHTML = `<header class="wallet-header"><h1>Wallet</h1><span class="member-badge" id="member-badge" aria-live="polite">Loading badge...</span></header>
   <section class="reward-card" aria-label="Seekreto rewards card">
     <div class="reward-card-top">
       <div class="merchant"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></div>
@@ -117,6 +127,18 @@ async function card() {
   </section>
   <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button></div>`;
   qr(document.getElementById("qr"), id, 116);
+  const badge = document.getElementById("member-badge");
+  const { data: badgeData, error: badgeError } = await sb.rpc("get_lifetime_stamps", { p_id: id });
+  const lifetimeStamps = Array.isArray(badgeData) && badgeData.length
+    ? Number(badgeData[0].total_stamps)
+    : NaN;
+  if (badgeError || !Number.isFinite(lifetimeStamps)) {
+    badge.textContent = "Badge setup needed";
+    badge.title = "Run supabase/lifetime-badge.sql in the Supabase SQL Editor.";
+    console.error("Could not load lifetime stamp count.", badgeError || "Count was not returned.");
+  } else {
+    badge.textContent = badgeForStamps(Math.max(lifetimeStamps, stamps));
+  }
   await showNote();
   document.getElementById("rf").onclick = card;
   document.getElementById("lo").onclick = () => { clearMine(); location.hash = "home" };

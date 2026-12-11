@@ -75,19 +75,20 @@ body.wallet-view {
     letter-spacing: -.5px;
 }
 
-.wallet-menu {
-    display: grid;
-    width: 34px;
-    height: 34px;
-    place-items: center;
-    border-radius: 50%;
-    background: #20232b;
+.member-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 34px;
+    max-width: 60%;
+    padding: 6px 10px;
+    border: 1px solid rgba(132, 105, 213, .6);
+    border-radius: 999px;
+    background: rgba(82, 48, 183, .24);
     color: #fff;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    line-height: 1;
-    padding-bottom: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
 }
 
 .reward-card {
