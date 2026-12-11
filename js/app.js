@@ -34,18 +34,18 @@ const clearMine = () => {
   try { document.cookie = `sk_card=; Max-Age=0; Path=/; SameSite=Lax${location.protocol === "https:" ? "; Secure" : ""}` } catch (e) {}
   try { localStorage.removeItem("sk_card") } catch (e) {}
 };
-function qr(el, text) { el.innerHTML = ""; new QRCode(el, { text, width: 180, height: 180, correctLevel: QRCode.CorrectLevel.M }) }
+function qr(el, text, size = 180) { el.innerHTML = ""; new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
 
 async function showNote() {
   try {
     const { data } = await sb.from("announcement").select("text").eq("id", 1).maybeSingle();
-    const name = app.querySelector("h1");
-    if (!data || !data.text || !name) return;
+    const anchor = app.querySelector(".reward-card") || app.querySelector("h1");
+    if (!data || !data.text || !anchor) return;
     const note = document.createElement("div");
     note.className = "card note";
     note.textContent = data.text;
-    name.insertAdjacentElement("afterend", note);
+    anchor.insertAdjacentElement("afterend", note);
   } catch (e) {}
 }
 
@@ -100,12 +100,23 @@ async function card() {
   const { data, error } = await sb.rpc("get_card", { p_id: id });
   const m = data && data[0];
   if (error || !m) { app.innerHTML = `<h1>Card not found</h1><p>Register again or ask staff.</p><a class="btn" href="#join">Register</a>`; return }
-  const dots = Array.from({ length: GOAL }, (_, i) => `<div class="dot ${i < m.stamps ? "on" : ""}">${i < m.stamps ? `<img src="images/logo-eye-alt.png" alt="Stamp collected">` : i + 1}</div>`).join("");
-  app.innerHTML = `<h1>Hi, ${esc(m.name)}</h1>
-  <div class="card"><div class="dots">${dots}</div></div>
-  <div class="card"><div id="qr"></div><p class="small center">Show this code at the counter</p></div>
-  <button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button>`;
-  qr(document.getElementById("qr"), id);
+  const stamps = Math.min(GOAL, Math.max(0, Number(m.stamps) || 0));
+  const dots = Array.from({ length: GOAL }, (_, i) => `<div class="stamp ${i < stamps ? "is-earned" : ""}"${i < stamps ? ` aria-label="Stamp ${i + 1} collected"` : ` aria-label="Stamp ${i + 1} not yet collected"`}><img src="images/${i < stamps ? "logo-eye-alt.png" : "logo-eye.png"}" alt=""></div>`).join("");
+  app.innerHTML = `<header class="wallet-header"><h1>Wallet</h1><span class="wallet-menu" aria-hidden="true">•••</span></header>
+  <section class="reward-card" aria-label="Seekreto rewards card">
+    <div class="reward-card-top">
+      <div class="merchant"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></div>
+      <div class="stamp-count"><span>Stamps</span><strong>${stamps}/${GOAL}</strong></div>
+    </div>
+    <div class="stamp-grid" aria-label="${stamps} of ${GOAL} stamps collected">${dots}</div>
+    <div class="reward-details">
+      <div><span class="detail-label">Cardholder</span><strong>${esc(m.name)}</strong></div>
+      <div class="reward-name"><span class="detail-label">Reward</span><strong>Free drink</strong></div>
+    </div>
+    <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
+  </section>
+  <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button></div>`;
+  qr(document.getElementById("qr"), id, 116);
   await showNote();
   document.getElementById("rf").onclick = card;
   document.getElementById("lo").onclick = () => { clearMine(); location.hash = "home" };
@@ -223,6 +234,7 @@ async function route() {
   const version = ++routeVersion;
   const startedAt = performance.now();
   const loader = document.getElementById("loader");
+  document.body.classList.toggle("wallet-view", location.hash.slice(1) === "card");
   stop();
   loader.classList.remove("is-hidden");
   try {
