@@ -72,7 +72,7 @@ body.wallet-view {
 
 .wallet-content {
     transform-origin: center center;
-    transition: transform .32s cubic-bezier(.2, .8, .2, 1);
+    transition: transform .52s cubic-bezier(.2, .8, .2, 1);
 }
 
 .wallet-content-inner.is-entering {
@@ -81,6 +81,8 @@ body.wallet-view {
 
 .badge-modal-open .wallet-content {
     transform: scale(.93);
+    transition-duration: .32s;
+    transition-delay: 0s;
 }
 
 .wallet-header {
