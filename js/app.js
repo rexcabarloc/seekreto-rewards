@@ -50,7 +50,6 @@ function setupCardTilt() {
   stopCardTilt();
   const cardElement = document.querySelector(".reward-card");
   const enableButton = document.getElementById("tilt-enable");
-  const qrPanel = cardElement && cardElement.querySelector(".qr-panel");
   if (!cardElement || !enableButton) return;
 
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -106,9 +105,6 @@ function setupCardTilt() {
     const rotateX = -currentY * 10;
     const rotateY = currentX * 10;
     cardElement.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    cardElement.style.setProperty("--glare-x", `${currentX * -64}px`);
-    cardElement.style.setProperty("--glare-y", `${currentY * -64}px`);
-    if (qrPanel) qrPanel.style.transform = `rotateY(${-rotateY}deg) rotateX(${-rotateX}deg)`;
     if (returnStartedAt !== null || currentX !== targetX || currentY !== targetY) animationId = requestAnimationFrame(renderTilt);
   };
   const easeBackToCenter = () => {
@@ -172,6 +168,7 @@ function setupCardTilt() {
     setTarget(((event.clientX - bounds.left) / bounds.width - .5) * 2, ((event.clientY - bounds.top) / bounds.height - .5) * 2);
   };
   const onPointerDown = event => {
+    if (event.target.closest(".card-flip")) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
     pointerId = event.pointerId;
     cardElement.setPointerCapture(event.pointerId);
@@ -234,9 +231,6 @@ function setupCardTilt() {
     enableButton.removeEventListener("click", onEnableTilt);
     stopFallback();
     cardElement.style.transform = "";
-    cardElement.style.removeProperty("--glare-x");
-    cardElement.style.removeProperty("--glare-y");
-    if (qrPanel) qrPanel.style.transform = "";
   };
 }
 // END tilt effect
@@ -464,19 +458,48 @@ async function card() {
   app.innerHTML = `<div class="wallet-content">
   <div class="wallet-content-inner">
   <header class="wallet-header"><h1>Wallet</h1><button class="member-badge" id="member-badge" type="button" aria-live="polite">Loading badge...</button></header>
-  <section class="reward-card" aria-label="Seekreto rewards card">
-    <div class="reward-card-top">
-      <div class="merchant"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></div>
-      <div class="stamp-count"><span>Stamps</span><strong>${stamps}/${GOAL}</strong></div>
+  <section class="reward-card" id="reward-card" aria-label="Seekreto rewards card">
+    <div class="reward-card-inner" id="reward-card-inner">
+      <div class="reward-card-front" id="reward-card-front" aria-hidden="false">
+        <div class="reward-card-top">
+          <div class="merchant"><img src="images/logo-alt.png" alt="Seekreto Steak & Coffee Bar"></div>
+          <div class="stamp-count"><span>Stamps</span><strong>${stamps}/${GOAL}</strong></div>
+        </div>
+        <div class="stamp-grid" aria-label="${stamps} of ${GOAL} stamps collected">${dots}</div>
+        <div class="reward-details">
+          <div><span class="detail-label">Cardholder</span><strong>${esc(m.name)}</strong></div>
+          <div class="reward-name"><span class="detail-label">Reward</span><strong>Free drink</strong></div>
+        </div>
+        <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
+      </div>
+      <div class="reward-card-back" id="reward-card-back" aria-hidden="true">
+        <span class="reward-card-back-label">Seekreto rewards <span>Member badge</span></span>
+        <div class="reward-card-medallion">
+          <div class="reward-card-back-icon" id="badge-back-icon" aria-hidden="true">✨</div>
+        </div>
+        <div class="reward-card-back-copy">
+          <h2 id="badge-back-title">Loading badge...</h2>
+          <p id="badge-back-description">Your badge details are loading.</p>
+        </div>
+        <div class="reward-card-back-divider" aria-hidden="true"></div>
+        <div class="reward-card-back-count">
+          <strong id="badge-back-stamps">—</strong>
+          <span>Lifetime stamps</span>
+        </div>
+      </div>
     </div>
-    <div class="stamp-grid" aria-label="${stamps} of ${GOAL} stamps collected">${dots}</div>
-    <div class="reward-details">
-      <div><span class="detail-label">Cardholder</span><strong>${esc(m.name)}</strong></div>
-      <div class="reward-name"><span class="detail-label">Reward</span><strong>Free drink</strong></div>
-    </div>
-    <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
+    <!-- BEGIN card flip control -->
+    <button class="card-flip" id="flip-card" type="button" aria-controls="reward-card-inner" aria-label="Show member badge" title="Show member badge" aria-pressed="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4H4v4M4 8a8 8 0 0 1 13.66-2.34L20 8M16 20h4v-4M20 16a8 8 0 0 1-13.66 2.34L4 16"/></svg>
+    </button>
+    <!-- END card flip control -->
   </section>
-  <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button><!-- BEGIN tilt input control --><button class="alt tilt-enable" id="tilt-enable" type="button" hidden>Enable tilt</button><!-- END tilt input control --></div>
+  <div class="wallet-actions">
+    <button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button>
+    <!-- BEGIN card controls -->
+    <button class="alt tilt-enable" id="tilt-enable" type="button" hidden>Enable tilt</button>
+    <!-- END card controls -->
+  </div>
   </div>
   </div>
   <div class="badge-modal" id="badge-modal" hidden>
@@ -505,7 +528,25 @@ async function card() {
   if (document.getElementById("loader").classList.contains("is-hidden")) animateWalletEntrance();
   qr(document.getElementById("qr"), id, 116);
   setupCardTilt();
+  const rewardCard = document.getElementById("reward-card");
+  const flipButton = document.getElementById("flip-card");
+  const cardFront = document.getElementById("reward-card-front");
+  const cardBack = document.getElementById("reward-card-back");
+  flipButton.onclick = () => {
+    const flipped = rewardCard.classList.toggle("is-flipped");
+    const flipLabel = flipped ? "Show stamp card" : "Show member badge";
+    flipButton.setAttribute("aria-label", flipLabel);
+    flipButton.title = flipLabel;
+    flipButton.setAttribute("aria-pressed", String(flipped));
+    rewardCard.setAttribute("aria-label", flipped ? "Member badge" : "Seekreto rewards card");
+    cardFront.setAttribute("aria-hidden", String(flipped));
+    cardBack.setAttribute("aria-hidden", String(!flipped));
+  };
   const badge = document.getElementById("member-badge");
+  const badgeBackIcon = document.getElementById("badge-back-icon");
+  const badgeBackTitle = document.getElementById("badge-back-title");
+  const badgeBackDescription = document.getElementById("badge-back-description");
+  const badgeBackStamps = document.getElementById("badge-back-stamps");
   const { data: badgeData, error: badgeError } = await sb.rpc("get_lifetime_stamps", { p_id: id });
   const lifetimeStamps = Array.isArray(badgeData) && badgeData.length
     ? Number(badgeData[0].total_stamps)
@@ -514,6 +555,10 @@ async function card() {
     badge.textContent = "Badge setup needed";
     badge.title = "Run supabase/lifetime-badge.sql in the Supabase SQL Editor.";
     badge.disabled = true;
+    badgeBackIcon.textContent = "⚠️";
+    badgeBackTitle.textContent = "Badge setup needed";
+    badgeBackDescription.textContent = "Run supabase/lifetime-badge.sql in the Supabase SQL Editor to load badge details.";
+    badgeBackStamps.textContent = "Unavailable";
     console.error("Could not load lifetime stamp count.", badgeError || "Count was not returned.");
   } else {
     const totalStamps = Math.max(lifetimeStamps, stamps);
@@ -521,6 +566,10 @@ async function card() {
     badge.textContent = tier ? `${tier.emoji} ${tier.title}` : "No badge yet";
     badge.setAttribute("aria-label", tier ? `View ${tier.title} badge details` : "View badge details");
     badge.onclick = () => showBadgePopup(totalStamps, badge);
+    badgeBackIcon.textContent = tier ? tier.emoji : "✨";
+    badgeBackTitle.textContent = tier ? tier.title : "No badge yet";
+    badgeBackDescription.textContent = tier ? tier.description : "Collect your first stamp to unlock a badge.";
+    badgeBackStamps.textContent = String(totalStamps);
   }
   await showNote();
   document.getElementById("rf").onclick = card;
