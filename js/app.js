@@ -175,6 +175,10 @@ function setupCardTilt() {
     pointerPosition(event);
   };
   const onPointerMove = event => {
+    if (event.target.closest(".card-flip")) {
+      if (event.pointerType === "mouse" && pointerId === null) setTarget(currentX, currentY);
+      return;
+    }
     if (event.pointerType === "mouse" && pointerId === null) {
       pointerPosition(event);
       return;
@@ -183,6 +187,7 @@ function setupCardTilt() {
   };
   const onPointerLeave = easeBackToCenter;
   const onPointerEnd = event => {
+    if (event.target.closest(".card-flip")) return;
     if (pointerId !== null && event.pointerId !== pointerId) return;
     pointerId = null;
     easeBackToCenter();
@@ -471,6 +476,9 @@ async function card() {
           <div class="reward-name"><span class="detail-label">Reward</span><strong>Free drink</strong></div>
         </div>
         <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
+        <button class="card-flip" type="button" aria-controls="reward-card-inner" aria-label="Show member badge" title="Show member badge" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4H4v4M4 8a8 8 0 0 1 13.66-2.34L20 8M16 20h4v-4M20 16a8 8 0 0 1-13.66 2.34L4 16"/></svg>
+        </button>
       </div>
       <div class="reward-card-back" id="reward-card-back" aria-hidden="true">
         <span class="reward-card-back-label">Seekreto rewards <span>Member badge</span></span>
@@ -486,13 +494,11 @@ async function card() {
           <strong id="badge-back-stamps">—</strong>
           <span>Lifetime stamps</span>
         </div>
+        <button class="card-flip" type="button" aria-controls="reward-card-inner" aria-label="Show member badge" title="Show member badge" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4H4v4M4 8a8 8 0 0 1 13.66-2.34L20 8M16 20h4v-4M20 16a8 8 0 0 1-13.66 2.34L4 16"/></svg>
+        </button>
       </div>
     </div>
-    <!-- BEGIN card flip control -->
-    <button class="card-flip" id="flip-card" type="button" aria-controls="reward-card-inner" aria-label="Show member badge" title="Show member badge" aria-pressed="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4H4v4M4 8a8 8 0 0 1 13.66-2.34L20 8M16 20h4v-4M20 16a8 8 0 0 1-13.66 2.34L4 16"/></svg>
-    </button>
-    <!-- END card flip control -->
   </section>
   <div class="wallet-actions">
     <button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button>
@@ -529,19 +535,26 @@ async function card() {
   qr(document.getElementById("qr"), id, 116);
   setupCardTilt();
   const rewardCard = document.getElementById("reward-card");
-  const flipButton = document.getElementById("flip-card");
+  const flipButtons = [...document.querySelectorAll(".card-flip")];
   const cardFront = document.getElementById("reward-card-front");
   const cardBack = document.getElementById("reward-card-back");
-  flipButton.onclick = () => {
+  const flipCard = () => {
     const flipped = rewardCard.classList.toggle("is-flipped");
     const flipLabel = flipped ? "Show stamp card" : "Show member badge";
-    flipButton.setAttribute("aria-label", flipLabel);
-    flipButton.title = flipLabel;
-    flipButton.setAttribute("aria-pressed", String(flipped));
+    flipButtons.forEach(button => {
+      button.setAttribute("aria-label", flipLabel);
+      button.title = flipLabel;
+      button.setAttribute("aria-pressed", String(flipped));
+    });
     rewardCard.setAttribute("aria-label", flipped ? "Member badge" : "Seekreto rewards card");
     cardFront.setAttribute("aria-hidden", String(flipped));
     cardBack.setAttribute("aria-hidden", String(!flipped));
+    if (flipButtons.includes(document.activeElement)) {
+      const visibleButton = flipButtons.find(button => Boolean(button.closest(".reward-card-back")) === flipped);
+      visibleButton.focus({ preventScroll: true });
+    }
   };
+  flipButtons.forEach(button => { button.onclick = flipCard });
   const badge = document.getElementById("member-badge");
   const badgeBackIcon = document.getElementById("badge-back-icon");
   const badgeBackTitle = document.getElementById("badge-back-title");
