@@ -12,6 +12,8 @@ const base = () => location.href.split("#")[0];
 const phone10 = s => String(s || "").replace(/\D/g, "").slice(-10);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const observedCardProgress = new Map();
+const observedRewardCycles = new Map();
 const getMine = () => {
   try {
     const cookie = document.cookie.split("; ").find(item => item.startsWith("sk_card="));
@@ -37,6 +39,53 @@ const clearMine = () => {
 };
 function qr(el, text, size = 180) { el.innerHTML = ""; new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
+
+function shouldCelebrateReward(memberId, stamps, lifetimeStamps) {
+  const progressKey = `seekretoRewardProgress:${memberId}`;
+  let previousStamps = observedCardProgress.get(memberId) ?? null;
+  try {
+    const stored = localStorage.getItem(progressKey);
+    const parsed = Number(stored);
+    if (stored !== null && Number.isInteger(parsed) && parsed >= 0 && parsed <= GOAL) {
+      previousStamps = parsed;
+    }
+  } catch (error) {
+    console.warn("Could not read saved reward progress.", error);
+  }
+
+  observedCardProgress.set(memberId, stamps);
+  try {
+    localStorage.setItem(progressKey, String(stamps));
+  } catch (error) {
+    console.warn("Could not save reward progress.", error);
+  }
+
+  if (stamps !== GOAL) return false;
+  const progressTransition = previousStamps === null || previousStamps < GOAL;
+  if (!Number.isSafeInteger(lifetimeStamps) || lifetimeStamps < 0) return progressTransition;
+
+  const cycleKey = `seekretoRewardCycle:${memberId}`;
+  const rewardCycle = Math.max(1, Math.floor(lifetimeStamps / GOAL));
+  let lastCelebratedCycle = observedRewardCycles.get(memberId) ?? 0;
+  try {
+    const stored = localStorage.getItem(cycleKey);
+    const parsed = Number(stored);
+    if (stored !== null && Number.isSafeInteger(parsed) && parsed >= 0) {
+      lastCelebratedCycle = Math.max(lastCelebratedCycle, parsed);
+    }
+  } catch (error) {
+    console.warn("Could not read saved reward cycle.", error);
+  }
+  if (rewardCycle <= lastCelebratedCycle) return false;
+
+  observedRewardCycles.set(memberId, rewardCycle);
+  try {
+    localStorage.setItem(cycleKey, String(rewardCycle));
+  } catch (error) {
+    console.warn("Could not save reward cycle.", error);
+  }
+  return true;
+}
 
 // BEGIN tilt effect
 function stopCardTilt() {
@@ -368,6 +417,35 @@ function showBadgePopup(totalStamps, trigger) {
   document.addEventListener("keydown", onKeydown);
 }
 
+function showRewardCelebration(returnFocusTo) {
+  const modal = document.getElementById("reward-celebration");
+  const closeButton = document.getElementById("reward-celebration-close");
+  const trigger = returnFocusTo || document.getElementById("rf");
+  modal.hidden = false;
+  document.body.classList.add("badge-modal-open");
+  closeButton.focus();
+
+  const close = () => {
+    modal.hidden = true;
+    document.body.classList.remove("badge-modal-open");
+    document.removeEventListener("keydown", onKeydown);
+    trigger?.focus();
+  };
+  const onKeydown = event => {
+    if (event.key === "Escape") close();
+    if (event.key === "Tab") {
+      event.preventDefault();
+      closeButton.focus();
+    }
+  };
+
+  closeButton.onclick = close;
+  modal.onclick = event => {
+    if (event.target === modal) close();
+  };
+  document.addEventListener("keydown", onKeydown);
+}
+
 async function showNote() {
   try {
     const { data } = await sb.from("announcement").select("text").eq("id", 1).maybeSingle();
@@ -465,7 +543,9 @@ async function card() {
   const { data, error } = await sb.rpc("get_card", { p_id: id });
   const m = data && data[0];
   if (error || !m) { app.innerHTML = `<h1>Card not found</h1><p>Register again or ask staff.</p><a class="btn" href="#join">Register</a>`; return }
-  const stamps = Math.min(GOAL, Math.max(0, Number(m.stamps) || 0));
+  const rawStamps = Number(m.stamps);
+  const currentStamps = Number.isFinite(rawStamps) ? Math.max(0, rawStamps) : 0;
+  const stamps = Math.min(GOAL, currentStamps);
   const dots = Array.from({ length: GOAL }, (_, i) => `<div class="stamp ${i < stamps ? "is-earned" : ""}"${i < stamps ? ` aria-label="Stamp ${i + 1} collected"` : ` aria-label="Stamp ${i + 1} not yet collected"`}><img src="images/${i < stamps ? "logo-eye-alt.png" : "logo-eye.png"}" alt=""></div>`).join("");
   app.innerHTML = `<div class="wallet-content">
   <div class="wallet-content-inner">
@@ -512,6 +592,7 @@ async function card() {
     </div>
   </section>
   <div class="wallet-actions">
+    ${stamps === GOAL ? `<button class="member-redeem" id="member-redeem" type="button">Redeem free drink</button>` : ""}
     <button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button>
     <!-- BEGIN card controls -->
     <button class="alt tilt-enable" id="tilt-enable" type="button" hidden>Enable tilt</button>
@@ -542,6 +623,17 @@ async function card() {
       <section class="badge-max" id="badge-max" hidden>🏆 MAX LEVEL ACHIEVED</section>
     </section>
   </div>`;
+  app.insertAdjacentHTML("beforeend", `<div class="reward-celebration" id="reward-celebration" hidden>
+    <section class="reward-celebration-dialog" role="dialog" aria-modal="true" aria-labelledby="reward-celebration-title" aria-describedby="reward-celebration-description">
+      <div class="reward-celebration-confetti" aria-hidden="true">${Array.from({ length: 12 }, () => "<span></span>").join("")}</div>
+      <div class="reward-celebration-icon" aria-hidden="true">🎉</div>
+      <p class="reward-celebration-kicker">REWARD UNLOCKED</p>
+      <h2 id="reward-celebration-title">Congratulations!</h2>
+      <p id="reward-celebration-description">You've filled your stamp card. Your free drink is ready!</p>
+      <p class="reward-celebration-hint">Show your full card to staff. They'll scan it and complete the redemption.</p>
+      <button class="reward-celebration-close" id="reward-celebration-close" type="button">Awesome!</button>
+    </section>
+  </div>`);
   if (document.getElementById("loader").classList.contains("is-hidden")) animateWalletEntrance();
   qr(document.getElementById("qr"), id, 116);
   setupCardTilt();
@@ -583,6 +675,7 @@ async function card() {
   const lifetimeStamps = Array.isArray(badgeData) && badgeData.length
     ? Number(badgeData[0].total_stamps)
     : NaN;
+  const celebrateReward = shouldCelebrateReward(id, stamps, lifetimeStamps);
   const rankRow = Array.isArray(rankData) && rankData.length ? rankData[0] : null;
   const memberRank = Number(rankRow?.member_rank);
   const totalMembers = Number(rankRow?.total_members);
@@ -610,7 +703,7 @@ async function card() {
     badgeBackStamps.textContent = "Unavailable";
     console.error("Could not load lifetime stamp count.", badgeError || "Count was not returned.");
   } else {
-    const totalStamps = Math.max(lifetimeStamps, stamps);
+    const totalStamps = Math.max(lifetimeStamps, currentStamps);
     const tier = badgeForStamps(totalStamps);
     badge.textContent = tier ? `${tier.emoji} ${tier.title}` : "No badge yet";
     badge.setAttribute("aria-label", tier ? `View ${tier.title} badge details` : "View badge details");
@@ -621,6 +714,9 @@ async function card() {
     badgeBackStamps.textContent = String(totalStamps);
   }
   await showNote();
+  if (celebrateReward) showRewardCelebration();
+  const redeemButton = document.getElementById("member-redeem");
+  if (redeemButton) redeemButton.onclick = () => showRewardCelebration(redeemButton);
   document.getElementById("rf").onclick = card;
   document.getElementById("lo").onclick = () => { clearMine(); location.hash = "home" };
 }
