@@ -677,7 +677,9 @@ body.wallet-view {
     .member-badge::after,
     .wallet-content,
     .wallet-content-inner,
-    .reward-card-inner {
+    .reward-card-inner,
+    .reward-card-front,
+    .reward-card-back {
         animation: none;
         transition: none;
     }
@@ -709,7 +711,21 @@ body.wallet-view {
     border-radius: 22px;
     background: linear-gradient(145deg, #7652e3 0%, #5230b7 54%, #3c218f 100%);
     box-shadow: 0 12px 30px rgba(82, 48, 183, .3);
+    -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
+    transition: visibility 0s linear .68s;
+}
+
+.reward-card-front[aria-hidden="false"],
+.reward-card-back[aria-hidden="false"] {
+    visibility: visible;
+    transition-delay: 0s;
+}
+
+.reward-card-front[aria-hidden="true"],
+.reward-card-back[aria-hidden="true"] {
+    visibility: hidden;
+    transition-delay: .68s;
 }
 
 .reward-card-front {
