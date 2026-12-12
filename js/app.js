@@ -106,8 +106,8 @@ function setupCardTilt() {
     const rotateX = -currentY * 10;
     const rotateY = currentX * 10;
     cardElement.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    cardElement.style.setProperty("--glare-x", `${currentX * -24}px`);
-    cardElement.style.setProperty("--glare-y", `${currentY * -24}px`);
+    cardElement.style.setProperty("--glare-x", `${currentX * -48}px`);
+    cardElement.style.setProperty("--glare-y", `${currentY * -48}px`);
     if (qrPanel) qrPanel.style.transform = `rotateY(${-rotateY}deg) rotateX(${-rotateX}deg)`;
     if (returnStartedAt !== null || currentX !== targetX || currentY !== targetY) animationId = requestAnimationFrame(renderTilt);
   };

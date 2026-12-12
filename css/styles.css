@@ -397,9 +397,9 @@ body.wallet-view {
     position: absolute;
     z-index: 1;
     inset: -20%;
-    background: radial-gradient(ellipse at center, rgba(255, 255, 255, .18), transparent 62%);
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, .1) 35%, transparent 65%);
     content: "";
-    opacity: .7;
+    opacity: .85;
     pointer-events: none;
     transform: translate3d(var(--glare-x, 0px), var(--glare-y, 0px), 0);
 }
