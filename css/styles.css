@@ -385,7 +385,40 @@ body.wallet-view {
     border-radius: 22px;
     background: linear-gradient(145deg, #7652e3 0%, #5230b7 54%, #3c218f 100%);
     box-shadow: 0 12px 30px rgba(82, 48, 183, .3);
+    /* BEGIN tilt effect */
+    position: relative;
+    overflow: hidden;
+    touch-action: pan-y;
+    transform-style: preserve-3d;
+    will-change: transform;
 }
+
+.reward-card::before {
+    position: absolute;
+    z-index: 1;
+    inset: -20%;
+    background: radial-gradient(ellipse at center, rgba(255, 255, 255, .18), transparent 62%);
+    content: "";
+    opacity: .7;
+    pointer-events: none;
+    transform: translate3d(var(--glare-x, 0px), var(--glare-y, 0px), 0);
+}
+
+.reward-card > * {
+    position: relative;
+    z-index: 2;
+}
+
+.qr-panel {
+    transform-style: preserve-3d;
+}
+
+.tilt-enable {
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: auto;
+}
+/* END tilt effect */
 
 .reward-card-top,
 .merchant,
@@ -525,6 +558,27 @@ body.wallet-view {
     background: #111319;
     color: #e8eaf0;
     font-size: 14px;
+}
+
+.wallet-actions .tilt-enable {
+    padding: 6px 12px;
+    border-color: rgba(255, 255, 255, .45);
+    color: #fff;
+    font-size: 12px;
+}
+
+.wallet-actions .tilt-enable[hidden] {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .reward-card {
+        will-change: auto;
+    }
+
+    .reward-card::before {
+        display: none;
+    }
 }
 
 .wallet-view .card.note {

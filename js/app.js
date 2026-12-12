@@ -7,6 +7,7 @@ const GOAL = 10, DAILY = 2;
 const app = document.getElementById("app");
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let stream = null;
+let cardTiltCleanup = null;
 const base = () => location.href.split("#")[0];
 const phone10 = s => String(s || "").replace(/\D/g, "").slice(-10);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -36,6 +37,209 @@ const clearMine = () => {
 };
 function qr(el, text, size = 180) { el.innerHTML = ""; new QRCode(el, { text, width: size, height: size, correctLevel: QRCode.CorrectLevel.M }) }
 function stop() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null } }
+
+// BEGIN tilt effect
+function stopCardTilt() {
+  if (cardTiltCleanup) {
+    cardTiltCleanup();
+    cardTiltCleanup = null;
+  }
+}
+
+function setupCardTilt() {
+  stopCardTilt();
+  const cardElement = document.querySelector(".reward-card");
+  const enableButton = document.getElementById("tilt-enable");
+  const qrPanel = cardElement && cardElement.querySelector(".qr-panel");
+  if (!cardElement || !enableButton) return;
+
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  enableButton.hidden = true;
+  if (reducedMotion) return;
+
+  const orientationEvent = window.DeviceOrientationEvent;
+  const canRequestPermission = typeof orientationEvent?.requestPermission === "function";
+  let permissionAttempted = false;
+  if (canRequestPermission) {
+    try {
+      permissionAttempted = sessionStorage.getItem("seekretoTiltPermissionRequested") === "1";
+    } catch (error) {
+      console.warn("Could not read the tilt permission session flag.", error);
+    }
+  }
+
+  let mode = "waiting";
+  let timeoutId = 0;
+  let animationId = 0;
+  let pointerId = null;
+  let currentX = 0;
+  let currentY = 0;
+  let targetX = 0;
+  let targetY = 0;
+  let returnStartedAt = null;
+  let returnFromX = 0;
+  let returnFromY = 0;
+  let dragEnabled = false;
+  let active = true;
+
+  const clamp = value => Math.max(-1, Math.min(1, value));
+  const setTarget = (x, y) => {
+    returnStartedAt = null;
+    targetX = clamp(x);
+    targetY = clamp(y);
+    if (!animationId) animationId = requestAnimationFrame(renderTilt);
+  };
+  const renderTilt = timestamp => {
+    animationId = 0;
+    if (returnStartedAt !== null) {
+      const progress = Math.min(1, (timestamp - returnStartedAt) / 400);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      currentX = returnFromX * (1 - eased);
+      currentY = returnFromY * (1 - eased);
+      if (progress === 1) returnStartedAt = null;
+    } else {
+      currentX += (targetX - currentX) * .22;
+      currentY += (targetY - currentY) * .22;
+      if (Math.abs(targetX - currentX) < .002) currentX = targetX;
+      if (Math.abs(targetY - currentY) < .002) currentY = targetY;
+    }
+    const rotateX = -currentY * 10;
+    const rotateY = currentX * 10;
+    cardElement.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+    cardElement.style.setProperty("--glare-x", `${currentX * -24}px`);
+    cardElement.style.setProperty("--glare-y", `${currentY * -24}px`);
+    if (qrPanel) qrPanel.style.transform = `rotateY(${-rotateY}deg) rotateX(${-rotateX}deg)`;
+    if (returnStartedAt !== null || currentX !== targetX || currentY !== targetY) animationId = requestAnimationFrame(renderTilt);
+  };
+  const easeBackToCenter = () => {
+    targetX = 0;
+    targetY = 0;
+    if (returnStartedAt !== null || (currentX === 0 && currentY === 0)) return;
+    returnFromX = currentX;
+    returnFromY = currentY;
+    returnStartedAt = performance.now();
+    if (!animationId) animationId = requestAnimationFrame(renderTilt);
+  };
+
+  const stopFallback = () => {
+    if (!dragEnabled) return;
+    dragEnabled = false;
+    pointerId = null;
+    cardElement.removeEventListener("pointerdown", onPointerDown);
+    cardElement.removeEventListener("pointermove", onPointerMove);
+    cardElement.removeEventListener("pointerleave", onPointerLeave);
+    cardElement.removeEventListener("pointerup", onPointerEnd);
+    cardElement.removeEventListener("pointercancel", onPointerEnd);
+    cardElement.removeEventListener("lostpointercapture", onPointerEnd);
+  };
+  const startFallback = () => {
+    if (!active || mode === "gyro" || dragEnabled) return;
+    mode = "drag";
+    dragEnabled = true;
+    cardElement.addEventListener("pointerdown", onPointerDown);
+    cardElement.addEventListener("pointermove", onPointerMove);
+    cardElement.addEventListener("pointerleave", onPointerLeave);
+    cardElement.addEventListener("pointerup", onPointerEnd);
+    cardElement.addEventListener("pointercancel", onPointerEnd);
+    cardElement.addEventListener("lostpointercapture", onPointerEnd);
+  };
+  const startOrientation = () => {
+    mode = "waiting";
+    if (timeoutId) window.clearTimeout(timeoutId);
+    window.addEventListener("deviceorientation", onDeviceOrientation);
+    timeoutId = window.setTimeout(startFallback, 1500);
+  };
+  const onDeviceOrientation = event => {
+    if (!active) return;
+    if (event.gamma == null || event.beta == null || !Number.isFinite(event.gamma) || !Number.isFinite(event.beta)) return;
+    if (timeoutId) {
+      window.clearTimeout(timeoutId);
+      timeoutId = 0;
+    }
+    if (mode !== "gyro") {
+      mode = "gyro";
+      enableButton.hidden = true;
+      stopFallback();
+    }
+    setTarget(event.gamma / 45, (event.beta - 45) / 45);
+  };
+  const pointerPosition = event => {
+    const bounds = cardElement.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) {
+      easeBackToCenter();
+      return;
+    }
+    setTarget(((event.clientX - bounds.left) / bounds.width - .5) * 2, ((event.clientY - bounds.top) / bounds.height - .5) * 2);
+  };
+  const onPointerDown = event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    pointerId = event.pointerId;
+    cardElement.setPointerCapture(event.pointerId);
+    pointerPosition(event);
+  };
+  const onPointerMove = event => {
+    if (event.pointerType === "mouse" && pointerId === null) {
+      pointerPosition(event);
+      return;
+    }
+    if (event.pointerId === pointerId) pointerPosition(event);
+  };
+  const onPointerLeave = easeBackToCenter;
+  const onPointerEnd = event => {
+    if (pointerId !== null && event.pointerId !== pointerId) return;
+    pointerId = null;
+    easeBackToCenter();
+  };
+  const onEnableTilt = async () => {
+    enableButton.hidden = true;
+    try {
+      sessionStorage.setItem("seekretoTiltPermissionRequested", "1");
+    } catch (error) {
+      console.warn("Could not save the tilt permission session flag.", error);
+    }
+    try {
+      const permission = await orientationEvent.requestPermission();
+      if (!active) return;
+      if (permission === "granted") {
+        stopFallback();
+        setTarget(0, 0);
+        window.removeEventListener("deviceorientation", onDeviceOrientation);
+        startOrientation();
+        return;
+      }
+      startFallback();
+    } catch (error) {
+      if (!active) return;
+      console.warn("Device orientation permission request failed.", error);
+      startFallback();
+    }
+  };
+  const onPageHide = () => stopCardTilt();
+
+  if (canRequestPermission && !permissionAttempted) {
+    enableButton.hidden = false;
+    enableButton.addEventListener("click", onEnableTilt);
+    timeoutId = window.setTimeout(startFallback, 1500);
+  } else {
+    startOrientation();
+  }
+
+  window.addEventListener("pagehide", onPageHide);
+  cardTiltCleanup = () => {
+    active = false;
+    if (timeoutId) window.clearTimeout(timeoutId);
+    if (animationId) cancelAnimationFrame(animationId);
+    window.removeEventListener("deviceorientation", onDeviceOrientation);
+    window.removeEventListener("pagehide", onPageHide);
+    enableButton.removeEventListener("click", onEnableTilt);
+    stopFallback();
+    cardElement.style.transform = "";
+    cardElement.style.removeProperty("--glare-x");
+    cardElement.style.removeProperty("--glare-y");
+    if (qrPanel) qrPanel.style.transform = "";
+  };
+}
+// END tilt effect
 
 const BADGE_TIERS = [
   {
@@ -250,6 +454,7 @@ function login() {
 }
 
 async function card() {
+  stopCardTilt();
   const id = getMine(); if (!id || !UUID.test(id)) { location.hash = "login"; return }
   const { data, error } = await sb.rpc("get_card", { p_id: id });
   const m = data && data[0];
@@ -271,7 +476,7 @@ async function card() {
     </div>
     <div class="qr-panel"><div id="qr"></div><span>Powered by Seekreto</span></div>
   </section>
-  <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button></div>
+  <div class="wallet-actions"><button class="alt" id="rf">Refresh stamps</button><button class="alt" id="lo">Log out</button><!-- BEGIN tilt input control --><button class="alt tilt-enable" id="tilt-enable" type="button" hidden>Enable tilt</button><!-- END tilt input control --></div>
   </div>
   </div>
   <div class="badge-modal" id="badge-modal" hidden>
@@ -299,6 +504,7 @@ async function card() {
   </div>`;
   if (document.getElementById("loader").classList.contains("is-hidden")) animateWalletEntrance();
   qr(document.getElementById("qr"), id, 116);
+  setupCardTilt();
   const badge = document.getElementById("member-badge");
   const { data: badgeData, error: badgeError } = await sb.rpc("get_lifetime_stamps", { p_id: id });
   const lifetimeStamps = Array.isArray(badgeData) && badgeData.length
@@ -477,6 +683,7 @@ async function route() {
   document.body.classList.toggle("staff-view", routeName === "staff");
   document.body.classList.toggle("home-view", isHome);
   document.body.classList.toggle("auth-view", isAuth);
+  stopCardTilt();
   stop();
   loader.classList.toggle("is-hidden", isHome);
   try {
