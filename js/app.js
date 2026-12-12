@@ -106,8 +106,8 @@ function setupCardTilt() {
     const rotateX = -currentY * 10;
     const rotateY = currentX * 10;
     cardElement.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-    cardElement.style.setProperty("--glare-x", `${currentX * -48}px`);
-    cardElement.style.setProperty("--glare-y", `${currentY * -48}px`);
+    cardElement.style.setProperty("--glare-x", `${currentX * -64}px`);
+    cardElement.style.setProperty("--glare-y", `${currentY * -64}px`);
     if (qrPanel) qrPanel.style.transform = `rotateY(${-rotateY}deg) rotateX(${-rotateX}deg)`;
     if (returnStartedAt !== null || currentX !== targetX || currentY !== targetY) animationId = requestAnimationFrame(renderTilt);
   };
@@ -161,7 +161,7 @@ function setupCardTilt() {
       enableButton.hidden = true;
       stopFallback();
     }
-    setTarget(event.gamma / 45, (event.beta - 45) / 45);
+    setTarget(event.gamma / 30, (event.beta - 45) / 30);
   };
   const pointerPosition = event => {
     const bounds = cardElement.getBoundingClientRect();
