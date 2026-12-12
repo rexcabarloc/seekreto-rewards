@@ -292,6 +292,13 @@ function badgeForStamps(stamps) {
   return null;
 }
 
+function stampRankDetail(memberRank, totalMembers) {
+  const population = totalMembers > 100 ? ` · ${totalMembers} members` : "";
+  return memberRank === 1
+    ? `Leading the stamp race${population}`
+    : `#${memberRank} in the stamp race${population}`;
+}
+
 function showBadgePopup(totalStamps, trigger) {
   document.querySelector(".wallet-content-inner")?.classList.remove("is-entering");
   const tier = badgeForStamps(totalStamps);
@@ -494,6 +501,10 @@ async function card() {
           <strong id="badge-back-stamps">—</strong>
           <span>Lifetime stamps</span>
         </div>
+        <p class="reward-card-back-rank" id="badge-back-rank" aria-live="polite" aria-atomic="true">
+          <strong id="badge-back-rank-title">Calculating rank...</strong>
+          <span id="badge-back-rank-detail"></span>
+        </p>
         <button class="card-flip" type="button" aria-controls="reward-card-inner" aria-label="Show member badge" title="Show member badge" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4H4v4M4 8a8 8 0 0 1 13.66-2.34L20 8M16 20h4v-4M20 16a8 8 0 0 1-13.66 2.34L4 16"/></svg>
         </button>
@@ -560,10 +571,35 @@ async function card() {
   const badgeBackTitle = document.getElementById("badge-back-title");
   const badgeBackDescription = document.getElementById("badge-back-description");
   const badgeBackStamps = document.getElementById("badge-back-stamps");
-  const { data: badgeData, error: badgeError } = await sb.rpc("get_lifetime_stamps", { p_id: id });
+  const badgeBackRankTitle = document.getElementById("badge-back-rank-title");
+  const badgeBackRankDetail = document.getElementById("badge-back-rank-detail");
+  const [
+    { data: badgeData, error: badgeError },
+    { data: rankData, error: rankError }
+  ] = await Promise.all([
+    sb.rpc("get_lifetime_stamps", { p_id: id }),
+    sb.rpc("get_member_stamp_rank", { p_id: id })
+  ]);
   const lifetimeStamps = Array.isArray(badgeData) && badgeData.length
     ? Number(badgeData[0].total_stamps)
     : NaN;
+  const rankRow = Array.isArray(rankData) && rankData.length ? rankData[0] : null;
+  const memberRank = Number(rankRow?.member_rank);
+  const totalMembers = Number(rankRow?.total_members);
+  if (rankError || !Number.isSafeInteger(memberRank) || memberRank < 1 || !Number.isSafeInteger(totalMembers) || totalMembers < 1) {
+    badgeBackRankTitle.textContent = "Rank unavailable";
+    badgeBackRankDetail.textContent = "";
+    console.error("Could not load lifetime stamp rank.", rankError || "Rank was not returned.");
+  } else {
+    badgeBackRankTitle.textContent = memberRank === 1
+      ? "Seekreto's Top Sipper 🏆"
+      : memberRank === 2
+        ? "Silver Sipster 🥈"
+        : memberRank === 3
+          ? "Bronze Sipper 🥉"
+          : "Stamp Star ✨";
+    badgeBackRankDetail.textContent = stampRankDetail(memberRank, totalMembers);
+  }
   if (badgeError || !Number.isFinite(lifetimeStamps)) {
     badge.textContent = "Badge setup needed";
     badge.title = "Run supabase/lifetime-badge.sql in the Supabase SQL Editor.";

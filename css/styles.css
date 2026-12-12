@@ -823,6 +823,26 @@ body.wallet-view {
     line-height: 1;
 }
 
+.reward-card-back-rank {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: -4px 0 0;
+    text-align: center;
+}
+
+.reward-card-back-rank strong {
+    color: #fff;
+    font-size: 12px;
+    line-height: 1.2;
+}
+
+.reward-card-back-rank span {
+    color: rgba(255, 255, 255, .72);
+    font-size: 10px;
+    line-height: 1.2;
+}
+
 .tilt-enable {
     grid-column: 1 / -1;
     justify-self: center;
@@ -1434,6 +1454,10 @@ body.staff-view {
 
     .reward-card-back p {
         font-size: 12px;
+    }
+
+    .reward-card-back-rank strong {
+        font-size: 10px;
     }
 
     .reward-card-back-count {

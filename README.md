@@ -3,10 +3,12 @@ Seekreto Reward System
 
 ## Lifetime badges
 
-Member badges count lifetime stamp transactions, excluding redemptions. Run
-[`supabase/lifetime-badge.sql`](./supabase/lifetime-badge.sql) once in the
-Supabase SQL Editor so members can retrieve their own badge total without
-granting client access to the transactions table.
+Member badges count lifetime stamp transactions, excluding redemptions. The
+badge rank compares all registered members, including those with no earned
+stamps; members tied on stamps share a rank. Run
+[`supabase/lifetime-badge.sql`](./supabase/lifetime-badge.sql) in the Supabase
+SQL Editor so the app can retrieve the member's total and aggregate rank
+without granting clients access to transaction rows.
 
 ## Member stamp cooldown
 
